@@ -7,66 +7,56 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.URL
 import java.security.DigestInputStream
 import java.security.MessageDigest
-import java.net.URL
 
 object UpdateManager {
-  fun checkAndUpdate(activity: Activity, app: AppInfo) {
+  fun installedCode(context: Context, packageName: String): Long {
+    return try {
+      val info = context.packageManager.getPackageInfo(packageName, 0)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+    } catch (_: Exception) {
+      0L
+    }
+  }
+
+  fun install(activity: Activity, app: CatalogApp, latest: CatalogLatest): String {
     try {
-      val manifestText = URL("${StoreConfig.BASE_URL}/api/apps/${app.id}/manifest").readText()
-      val manifest = JSONObject(manifestText)
-      val serverCode = manifest.getLong("versionCode")
+      val installed = installedCode(activity, app.packageName)
+      if (installed >= latest.versionCode) return "${app.name} sudah versi terbaru"
 
-      val installedCode = try {
-        val info = activity.packageManager.getPackageInfo(app.packageName, 0)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
-      } catch (e: Exception) {
-        0L
-      }
-
-      if (serverCode <= installedCode) {
-        toast(activity, "${app.name} sudah versi terbaru")
-        return
-      }
-
-      toast(activity, "Mengunduh ${app.name} versi $serverCode…")
-
-      val file = File(activity.filesDir, "${app.id}-${serverCode}.apk")
-      val downloadUrl = StoreConfig.BASE_URL + manifest.getString("downloadUrl")
+      val file = File(activity.filesDir, "${app.id}-${latest.versionCode}.apk")
+      val downloadUrl = StoreConfig.BASE_URL + latest.downloadUrl
       URL(downloadUrl).openStream().use { input ->
         FileOutputStream(file).use { output -> input.copyTo(output) }
       }
 
-      val expected = manifest.getString("checksum")
       val actual = sha256(file)
-      if (!actual.equals(expected, ignoreCase = true)) {
+      if (!actual.equals(latest.checksum, ignoreCase = true)) {
         file.delete()
-        toast(activity, "Checksum tidak cocok, update dibatalkan")
-        return
+        return "Checksum tidak cocok, pemasangan dibatalkan"
       }
 
-      install(activity, file)
+      return installApk(activity, file, "${app.name} v${latest.version}")
     } catch (e: Exception) {
-      toast(activity, "Update gagal: ${e.message}")
+      return "Gagal: ${e.message}"
     }
   }
 
-  private fun sha256(file: File): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-    file.inputStream().use { raw ->
-      DigestInputStream(raw, digest).use { stream ->
-        val buffer = ByteArray(8192)
-        while (stream.read(buffer) != -1) { }
-      }
+  fun open(activity: Activity, packageName: String) {
+    val intent = activity.packageManager.getLaunchIntentForPackage(packageName)
+    if (intent == null) {
+      toast(activity, "Aplikasi tidak bisa dibuka")
+      return
     }
-    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    activity.startActivity(intent)
   }
 
-  private fun install(activity: Activity, file: File) {
+  private fun installApk(activity: Activity, file: File, label: String): String {
     val installer = activity.packageManager.packageInstaller
     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
     val sessionId = installer.createSession(params)
@@ -79,11 +69,23 @@ object UpdateManager {
 
     val intent = Intent(activity, InstallResultReceiver::class.java)
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    val pendingIntent = PendingIntent.getBroadcast(activity, sessionId, intent, flags)
-    session.commit(pendingIntent.intentSender)
+    val pending = PendingIntent.getBroadcast(activity, sessionId, intent, flags)
+    session.commit(pending.intentSender)
     session.close()
 
-    toast(activity, "Menginstal update…")
+    return "Menginstal $label…"
+  }
+
+  private fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { raw ->
+      DigestInputStream(raw, digest).use { stream ->
+        val buffer = ByteArray(8192)
+        while (stream.read(buffer) != -1) {
+        }
+      }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
   }
 
   private fun toast(context: Context, message: String) {

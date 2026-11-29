@@ -7,6 +7,10 @@ val storeUrl = project.findProperty("storeUrl")?.toString()
   ?: System.getenv("STORE_URL")
   ?: "http://10.0.2.2:3000"
 
+val catalogSecret = project.findProperty("catalogSecret")?.toString()
+  ?: System.getenv("CATALOG_SECRET")
+  ?: "stbstore-demo-secret"
+
 android {
   namespace = "com.stbstore.client"
   compileSdk = 35
@@ -25,9 +29,10 @@ android {
     applicationId = "com.stbstore.client"
     minSdk = 24
     targetSdk = 35
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 3
+    versionName = "2.0"
     buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
+    buildConfigField("String", "CATALOG_SECRET", "\"$catalogSecret\"")
   }
 
   buildFeatures {

@@ -38,6 +38,7 @@ jobs:
         working-directory: android
         env:
           STORE_URL: ${{ github.event.inputs.store_url || 'http://10.0.2.2:3000' }}
+          CATALOG_SECRET: stbstore-demo-secret
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK

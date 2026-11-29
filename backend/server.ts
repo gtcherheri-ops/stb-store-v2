@@ -1,13 +1,15 @@
 import { Database } from "bun:sqlite"
-import { createHash } from "node:crypto"
+import { createHash, createHmac } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 const PORT = Number(process.env.PORT ?? 3000)
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? "admin123"
+const CATALOG_SECRET = process.env.CATALOG_SECRET ?? "stbstore-demo-secret"
 const ROOT = import.meta.dir
 const DB_PATH = join(ROOT, "store.db")
 const STORAGE = join(ROOT, "storage")
+const DAY = 86_400_000
 
 await mkdir(STORAGE, { recursive: true })
 
@@ -39,6 +41,24 @@ db.exec(`
     UNIQUE (app_id, version_code),
     FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS codes (
+    code TEXT PRIMARY KEY,
+    days INTEGER NOT NULL,
+    max_devices INTEGER NOT NULL DEFAULT 1,
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS devices (
+    device_id TEXT PRIMARY KEY,
+    code TEXT NOT NULL,
+    model TEXT NOT NULL DEFAULT '',
+    android TEXT NOT NULL DEFAULT '',
+    activated_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL
+  );
 `)
 
 type AppRow = {
@@ -64,19 +84,29 @@ type VersionRow = {
   created_at: number
 }
 
-const json = (data: unknown, status = 200) =>
+type CodeRow = { code: string; days: number; max_devices: number; note: string; created_at: number }
+type DeviceRow = {
+  device_id: string
+  code: string
+  model: string
+  android: string
+  activated_at: number
+  expires_at: number
+  last_seen: number
+}
+
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data, null, 2), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
+      ...headers,
     },
   })
 
 const fail = (message: string, status = 400) => json({ error: message }, status)
-
-const isAdmin = (req: Request) =>
-  req.headers.get("x-admin-token") === ADMIN_TOKEN
+const isAdmin = (req: Request) => req.headers.get("x-admin-token") === ADMIN_TOKEN
 
 function latestVersion(appID: string): VersionRow | undefined {
   return db
@@ -105,6 +135,14 @@ function appWithLatest(app: AppRow) {
   }
 }
 
+function sign(body: string) {
+  return createHmac("sha256", CATALOG_SECRET).update(body).digest("hex")
+}
+
+function dayLeft(expiresAt: number) {
+  return Math.max(0, Math.ceil((expiresAt - Date.now()) / DAY))
+}
+
 Bun.serve({
   port: PORT,
   async fetch(req) {
@@ -117,7 +155,7 @@ Bun.serve({
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
-          "access-control-allow-headers": "content-type,x-admin-token",
+          "access-control-allow-headers": "content-type,x-admin-token,x-catalog-signature",
         },
       })
     }
@@ -128,6 +166,7 @@ Bun.serve({
       })
     }
 
+    // Daftar app + versi terbaru (dipakai admin & kompatibilitas lama)
     if (path === "/api/apps" && req.method === "GET") {
       const apps = db.query("SELECT * FROM apps ORDER BY created_at DESC").all() as AppRow[]
       return json({ data: apps.map(appWithLatest) })
@@ -178,9 +217,7 @@ Bun.serve({
     if (versionsMatch) {
       if (req.method === "GET") {
         const rows = db
-          .query(
-            `SELECT * FROM versions WHERE app_id = ? ORDER BY version_code DESC`,
-          )
+          .query(`SELECT * FROM versions WHERE app_id = ? ORDER BY version_code DESC`)
           .all(versionsMatch[1]) as VersionRow[]
         return json({ data: rows })
       }
@@ -247,9 +284,126 @@ Bun.serve({
       })
     }
 
+    // Katalog bertanda tangan — dipakai client setelah login
+    if (path === "/api/catalog" && req.method === "GET") {
+      const apps = db.query("SELECT * FROM apps ORDER BY created_at DESC").all() as AppRow[]
+      const body = JSON.stringify({
+        generatedAt: Date.now(),
+        apps: apps.map(appWithLatest),
+      })
+      return new Response(body, {
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "access-control-allow-origin": "*",
+          "x-catalog-signature": sign(body),
+        },
+      })
+    }
+
+    // Login kode akses
+    if (path === "/api/login" && req.method === "POST") {
+      const body = (await req.json().catch(() => null)) as Record<string, string> | null
+      const code = (body?.code ?? "").trim().toUpperCase()
+      const deviceId = (body?.deviceId ?? "").trim()
+      if (!code || !deviceId) return fail("Kode dan ID perangkat wajib diisi")
+
+      const access = db.query("SELECT * FROM codes WHERE code = ?").get(code) as CodeRow | undefined
+      if (!access) return fail("Kode akses tidak valid", 403)
+
+      let device = db.query("SELECT * FROM devices WHERE device_id = ?").get(deviceId) as
+        | DeviceRow
+        | undefined
+
+      if (device && device.code === code) {
+        db.query(
+          `UPDATE devices SET model = ?, android = ?, last_seen = ? WHERE device_id = ?`,
+        ).run(body?.model ?? "", body?.android ?? "", Date.now(), deviceId)
+        device = db.query("SELECT * FROM devices WHERE device_id = ?").get(deviceId) as DeviceRow
+        if (device.expires_at <= Date.now()) {
+          return fail("Masa aktif telah berakhir. Hubungi ADMIN untuk perpanjangan.", 403)
+        }
+        return json({
+          ok: true,
+          active: true,
+          expiresAt: device.expires_at,
+          daysLeft: dayLeft(device.expires_at),
+        })
+      }
+
+      const used = (db.query("SELECT COUNT(*) AS n FROM devices WHERE code = ?").get(code) as { n: number }).n
+      if (used >= access.max_devices) {
+        return fail("Kode sudah mencapai batas perangkat. Hubungi ADMIN.", 403)
+      }
+
+      const expiresAt = Date.now() + access.days * DAY
+      db.query(
+        `INSERT INTO devices
+         (device_id, code, model, android, activated_at, expires_at, last_seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(device_id) DO UPDATE SET
+           code = excluded.code, model = excluded.model, android = excluded.android,
+           activated_at = excluded.activated_at, expires_at = excluded.expires_at,
+           last_seen = excluded.last_seen`,
+      ).run(deviceId, code, body?.model ?? "", body?.android ?? "", Date.now(), expiresAt, Date.now())
+
+      return json({ ok: true, active: true, expiresAt, daysLeft: access.days }, 201)
+    }
+
+    if (path === "/api/login/status" && req.method === "GET") {
+      const deviceId = url.searchParams.get("deviceId") ?? ""
+      const device = db.query("SELECT * FROM devices WHERE device_id = ?").get(deviceId) as
+        | DeviceRow
+        | undefined
+      if (!device) return json({ active: false, reason: "not_registered", daysLeft: 0 })
+      const active = device.expires_at > Date.now()
+      if (active) {
+        db.query("UPDATE devices SET last_seen = ? WHERE device_id = ?").run(Date.now(), deviceId)
+      }
+      return json({
+        active,
+        reason: active ? "ok" : "expired",
+        expiresAt: device.expires_at,
+        daysLeft: dayLeft(device.expires_at),
+        model: device.model,
+        android: device.android,
+      })
+    }
+
+    // Admin: kelola kode akses & perangkat
+    if (path === "/api/codes" && req.method === "GET") {
+      if (!isAdmin(req)) return fail("Unauthorized", 401)
+      const codes = db.query("SELECT * FROM codes ORDER BY created_at DESC").all() as CodeRow[]
+      const devices = db.query("SELECT * FROM devices ORDER BY last_seen DESC").all() as DeviceRow[]
+      return json({
+        data: codes.map((code) => ({
+          ...code,
+          devices: devices.filter((device) => device.code === code.code),
+        })),
+      })
+    }
+
+    if (path === "/api/codes" && req.method === "POST") {
+      if (!isAdmin(req)) return fail("Unauthorized", 401)
+      const body = (await req.json().catch(() => null)) as Record<string, string | number> | null
+      const code = String(body?.code ?? "").trim().toUpperCase()
+      const days = Number(body?.days ?? 30)
+      const maxDevices = Number(body?.maxDevices ?? 1)
+      if (!code || !Number.isInteger(days) || days <= 0) {
+        return fail("code dan days wajib valid")
+      }
+      db.query(
+        `INSERT INTO codes (code, days, max_devices, note, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(code) DO UPDATE SET days = excluded.days,
+           max_devices = excluded.max_devices, note = excluded.note`,
+      ).run(code, days, Number.isInteger(maxDevices) && maxDevices > 0 ? maxDevices : 1, String(body?.note ?? ""), Date.now())
+      return json({ ok: true, code }, 201)
+    }
+
     return fail("Not found", 404)
   },
 })
 
 console.log(`STB Store backend jalan di http://localhost:${PORT}`)
 console.log(`Admin UI: http://localhost:${PORT}/admin (token: ${ADMIN_TOKEN})`)
+console.log(`Catalog secret: ${CATALOG_SECRET}`)
