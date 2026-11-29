@@ -65,7 +65,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v2.0 (login + katalog + auto update) | `689b0505bbb5642e831a5d2156cdc0de03b50352f9ece471d4e290afa2457ffe` |
+| `client-debug.apk` | Client STB Store v2.2 (19 menu ala Mi+ Store, login, katalog, filter, riwayat update, auto update) | `bca612f57c394ef92ee9929a535b4a88bcad016526163e1660b1ddd4cdae0849` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.103:3000`
@@ -81,6 +81,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 4. Ambil `/api/catalog`, verifikasi HMAC-SHA256 lewat header `x-catalog-signature`.
 5. Tampilkan grid app + pencarian; pilih app untuk melihat detail, versi, changelog, dan tombol **Buka / Unduh-Pasang**.
 6. Saat dibuka, cek versi terpasang. Kalau katalog lebih baru → download, verifikasi SHA-256, install lewat `PackageInstaller`.
+7. Tombol **Menu** berisi 19 menu: Beranda, Kategori, Semua aplikasi, Aplikasi Saya, Cari aplikasi, Status aplikasi, Pembaruan, Riwayat update, Perangkat Anda, Login dan masa aktif, Update otomatis, Unduh/Pasang banyak, Pasang APK lokal, Hubungkan katalog, Segarkan katalog, Hapus unduhan, Update STB Store, Bantuan dan pengaduan, Tentang.
 
 ### Build ulang
 
