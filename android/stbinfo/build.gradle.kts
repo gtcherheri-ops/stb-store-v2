@@ -7,6 +7,16 @@ android {
   namespace = "com.stbstore.info"
   compileSdk = 35
 
+  signingConfigs {
+    getByName("debug") {
+      storeFile = rootProject.file("debug.keystore")
+      storePassword = "android"
+      keyAlias = "stbdebug"
+      keyPassword = "android"
+      storeType = "PKCS12"
+    }
+  }
+
   defaultConfig {
     applicationId = "com.stbstore.info"
     minSdk = 24
