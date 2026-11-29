@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "STBStore"
 include(":app")
+include(":stbinfo")
