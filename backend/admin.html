@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>STB Store Admin</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; }
+    h1 { margin-bottom: 4px; }
+    section { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-top: 20px; }
+    label { display: block; margin-top: 10px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; }
+    button { margin-top: 14px; padding: 10px 16px; cursor: pointer; }
+    pre { background: #f6f6f6; padding: 12px; overflow: auto; }
+    .muted { color: #666; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>STB Store Admin</h1>
+  <p class="muted">Token default: <code>admin123</code>. Ganti lewat env <code>ADMIN_TOKEN</code>.</p>
+
+  <section>
+    <h2>1. Daftarkan app</h2>
+    <label>ID (slug)</label><input id="appId" value="demo-app" />
+    <label>Nama</label><input id="appName" value="Demo App" />
+    <label>Package name</label><input id="packageName" value="com.contoh.demo" />
+    <label>Deskripsi</label><input id="desc" value="Aplikasi contoh untuk STB" />
+    <label>Kategori</label><input id="category" value="Tools" />
+    <label>Token admin</label><input id="token" value="admin123" />
+    <button onclick="createApp()">Simpan app</button>
+  </section>
+
+  <section>
+    <h2>2. Upload versi baru</h2>
+    <label>App ID</label><input id="uploadAppId" value="demo-app" />
+    <label>Version</label><input id="version" value="1.0.0" />
+    <label>Version code</label><input id="versionCode" type="number" value="1" />
+    <label>Changelog</label><input id="changelog" value="Rilis pertama" />
+    <label>File APK</label><input id="file" type="file" />
+    <label>Token admin</label><input id="uploadToken" value="admin123" />
+    <button onclick="uploadVersion()">Upload versi</button>
+  </section>
+
+  <section>
+    <h2>Hasil</h2>
+    <pre id="output">-</pre>
+  </section>
+
+  <script>
+    const out = (value) => {
+      document.getElementById("output").textContent = JSON.stringify(value, null, 2)
+    }
+
+    async function createApp() {
+      const res = await fetch("/api/apps", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-admin-token": document.getElementById("token").value,
+        },
+        body: JSON.stringify({
+          id: document.getElementById("appId").value,
+          name: document.getElementById("appName").value,
+          packageName: document.getElementById("packageName").value,
+          description: document.getElementById("desc").value,
+          category: document.getElementById("category").value,
+        }),
+      })
+      out(await res.json())
+    }
+
+    async function uploadVersion() {
+      const file = document.getElementById("file").files[0]
+      if (!file) return out({ error: "Pilih file dulu" })
+      const params = new URLSearchParams({
+        version: document.getElementById("version").value,
+        versionCode: document.getElementById("versionCode").value,
+        changelog: document.getElementById("changelog").value,
+        fileName: file.name,
+      })
+      const res = await fetch(`/api/apps/${document.getElementById("uploadAppId").value}/versions?${params}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-admin-token": document.getElementById("uploadToken").value,
+        },
+        body: await file.arrayBuffer(),
+      })
+      out(await res.json())
+    }
+  </script>
+</body>
+</html>
