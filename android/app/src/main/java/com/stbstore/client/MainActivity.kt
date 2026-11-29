@@ -119,6 +119,17 @@ class MainActivity : Activity() {
     "Masa aktif sisa ${daysLeft()} hari · " +
       if (autoUpdateEnabled()) "Update otomatis aktif" else "Update otomatis nonaktif"
 
+  private fun networkNote(error: Exception): String {
+    val message = error.message ?: ""
+    return if (message.contains("Failed to connect", ignoreCase = true) ||
+      message.contains("timeout", ignoreCase = true)
+    ) {
+      "server tidak dapat dihubungi"
+    } else {
+      message.ifBlank { "gagal terhubung" }
+    }
+  }
+
   private fun goLogin() {
     startActivity(Intent(this, LoginActivity::class.java))
     finish()
@@ -149,10 +160,11 @@ class MainActivity : Activity() {
         loadCatalog(allowAutoUpdate = !silent)
       } catch (e: Exception) {
         runOnUiThread {
-          if (!serverOk && !silent && !cacheMode) {
+          val cached = File(filesDir, "catalog.json").exists()
+          if (!serverOk && !silent && !cached) {
             goLogin()
           } else {
-            status.text = "Akses offline · ${e.message ?: "server tidak dapat dihubungi"}"
+            status.text = "Akses offline · ${networkNote(e)}"
             if (allApps.isEmpty()) loadCatalog(allowAutoUpdate = false)
           }
         }
@@ -173,7 +185,7 @@ class MainActivity : Activity() {
         File(filesDir, "catalog.json").writeText(result.first)
         File(filesDir, "catalog.sig").writeText(result.second ?: "")
       } catch (e: Exception) {
-        note = e.message ?: "katalog gagal dimuat"
+        note = networkNote(e)
         try {
           val raw = File(filesDir, "catalog.json").readText()
           val sig = File(filesDir, "catalog.sig").readText()
@@ -592,7 +604,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.0\n" +
+        "STB Store 3.1\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

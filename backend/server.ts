@@ -1,7 +1,6 @@
 import { Database } from "bun:sqlite"
 import {
   createHash,
-  createHmac,
   generateKeyPairSync,
   randomBytes,
   sign as cryptoSign,
@@ -12,7 +11,6 @@ import { join } from "node:path"
 
 const PORT = Number(process.env.PORT ?? 3000)
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? "admin123"
-const CATALOG_SECRET = process.env.CATALOG_SECRET ?? "stbstore-demo-secret"
 const ROOT = import.meta.dir
 const DB_PATH = join(ROOT, "store.db")
 const STORAGE = join(ROOT, "storage")
@@ -182,10 +180,6 @@ function appWithLatest(app: AppRow) {
 
 function signCatalog(body: string) {
   return cryptoSign("sha256", Buffer.from(body), PRIVATE_KEY).toString("base64")
-}
-
-function signLegacy(body: string) {
-  return createHmac("sha256", CATALOG_SECRET).update(body).digest("hex")
 }
 
 function dayLeft(expiresAt: number) {
@@ -373,7 +367,7 @@ Bun.serve({
       })
     }
 
-    // Katalog bertanda tangan: RSA untuk client baru, HMAC untuk client lama.
+    // Katalog bertanda tangan RSA-2048/SHA-256.
     if (path === "/api/catalog" && req.method === "GET") {
       const apps = db.query("SELECT * FROM apps ORDER BY created_at DESC").all() as AppRow[]
       const body = JSON.stringify({
@@ -386,7 +380,6 @@ Bun.serve({
           "access-control-allow-origin": "*",
           "cache-control": "no-store",
           "x-catalog-signature": signCatalog(body),
-          "x-catalog-signature-hmac": signLegacy(body),
         },
       })
     }

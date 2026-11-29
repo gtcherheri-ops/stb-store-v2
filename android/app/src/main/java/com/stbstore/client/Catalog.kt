@@ -4,12 +4,9 @@ import android.content.Context
 import android.util.Base64
 import org.json.JSONObject
 import java.security.KeyFactory
-import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 
 data class CatalogLatest(
   val version: String,
@@ -33,7 +30,7 @@ data class CatalogApp(
 object Catalog {
   fun parse(context: Context, raw: String, signature: String?): List<CatalogApp> {
     if (signature.isNullOrBlank()) throw Exception("Katalog tidak bertanda tangan")
-    if (!verifyRsa(context, raw, signature) && !verifyLegacy(raw, signature)) {
+    if (!verifyRsa(context, raw, signature)) {
       throw Exception("Tanda tangan katalog tidak valid")
     }
 
@@ -85,17 +82,6 @@ object Catalog {
       verifier.initVerify(key)
       verifier.update(raw.toByteArray())
       verifier.verify(Base64.decode(signature.trim(), Base64.DEFAULT))
-    } catch (_: Exception) {
-      false
-    }
-  }
-
-  private fun verifyLegacy(raw: String, signature: String): Boolean {
-    return try {
-      val mac = Mac.getInstance("HmacSHA256")
-      mac.init(SecretKeySpec(StoreConfig.CATALOG_SECRET.toByteArray(), "HmacSHA256"))
-      val expected = mac.doFinal(raw.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-      MessageDigest.isEqual(expected.toByteArray(), signature.trim().toByteArray())
     } catch (_: Exception) {
       false
     }
