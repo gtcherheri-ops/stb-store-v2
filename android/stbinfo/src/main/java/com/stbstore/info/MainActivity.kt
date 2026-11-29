@@ -1,6 +1,8 @@
 package com.stbstore.info
 
 import android.app.Activity
+import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.TextView
@@ -30,6 +32,19 @@ class MainActivity : Activity() {
   }
 
   private fun localIp(): String {
+    val fromConnectivity = try {
+      val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      val network = manager.activeNetwork
+      val links = network?.let { manager.getLinkProperties(it) }?.linkAddresses
+      links?.map { it.address }
+        ?.filterIsInstance<Inet4Address>()
+        ?.firstOrNull { !it.isLoopbackAddress }
+        ?.hostAddress
+    } catch (e: Exception) {
+      null
+    }
+    if (!fromConnectivity.isNullOrBlank()) return fromConnectivity
+
     return try {
       NetworkInterface.getNetworkInterfaces()
         ?.toList()
