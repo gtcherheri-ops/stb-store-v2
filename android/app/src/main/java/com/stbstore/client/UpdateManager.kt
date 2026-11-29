@@ -46,6 +46,14 @@ object UpdateManager {
     }
   }
 
+  fun installFile(activity: Activity, file: File): String {
+    return try {
+      installApk(activity, file, "APK lokal")
+    } catch (e: Exception) {
+      "Gagal: ${e.message}"
+    }
+  }
+
   fun open(activity: Activity, packageName: String) {
     val intent = activity.packageManager.getLaunchIntentForPackage(packageName)
     if (intent == null) {
