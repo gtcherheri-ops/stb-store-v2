@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Theme.STBStore" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@drawable/bg_main</item>
+    <item name="android:colorAccent">@color/stb_orange</item>
+    <item name="android:textColorPrimary">@color/stb_text</item>
+    <item name="android:textColorSecondary">@color/stb_muted</item>
+    <item name="android:alertDialogTheme">@style/Theme.STBStore.Dialog</item>
+  </style>
+
+  <style name="Theme.STBStore.Dialog" parent="@android:style/Theme.Material.Dialog">
+    <item name="android:windowBackground">@drawable/card_panel</item>
+    <item name="android:colorAccent">@color/stb_orange</item>
+    <item name="android:textColorPrimary">@color/stb_text</item>
+    <item name="android:textColorSecondary">@color/stb_muted</item>
+  </style>
+</resources>

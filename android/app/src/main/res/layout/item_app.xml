@@ -2,34 +2,90 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:layout_margin="6dp"
-  android:background="?android:attr/selectableItemBackground"
+  android:layout_margin="8dp"
+  android:background="@drawable/app_card"
   android:clickable="true"
   android:focusable="true"
-  android:orientation="vertical"
-  android:padding="16dp">
+  android:orientation="horizontal"
+  android:padding="16dp"
+  android:stateListAnimator="@animator/zoom_focus">
 
   <TextView
-    android:id="@+id/name"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:textSize="20sp"
+    android:id="@+id/icon"
+    android:layout_width="64dp"
+    android:layout_height="64dp"
+    android:background="@drawable/app_icon"
+    android:gravity="center"
+    android:text="I"
+    android:textColor="#FFFFFF"
+    android:textSize="28sp"
     android:textStyle="bold" />
 
-  <TextView
-    android:id="@+id/description"
-    android:layout_width="wrap_content"
+  <LinearLayout
+    android:layout_width="0dp"
     android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:maxLines="2"
-    android:textSize="15sp" />
+    android:layout_marginStart="14dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
 
-  <TextView
-    android:id="@+id/state"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="6dp"
-    android:textColor="#1565C0"
-    android:textSize="14sp" />
+    <TextView
+      android:id="@+id/name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:text="Info STB"
+      android:textColor="#F5F7FF"
+      android:textSize="19sp"
+      android:textStyle="bold" />
 
+    <TextView
+      android:id="@+id/description"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:maxLines="2"
+      android:text="Deskripsi aplikasi"
+      android:textColor="#A8B6D8"
+      android:textSize="14sp" />
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="10dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <TextView
+        android:id="@+id/state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/pill"
+        android:text="Terpasang"
+        android:textColor="#4FD1FF"
+        android:textSize="12sp" />
+
+      <View
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+      <Button
+        android:id="@+id/action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/button_small"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="7dp"
+        android:paddingBottom="7dp"
+        android:stateListAnimator="@animator/zoom_focus"
+        android:text="BUKA"
+        android:textAllCaps="true"
+        android:textColor="#4FD1FF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+  </LinearLayout>
 </LinearLayout>

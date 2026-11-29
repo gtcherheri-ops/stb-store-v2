@@ -2,73 +2,271 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:orientation="vertical"
-  android:padding="24dp">
+  android:background="@drawable/bg_main"
+  android:orientation="horizontal">
 
   <LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:layout_width="280dp"
+    android:layout_height="match_parent"
+    android:background="#0D142B"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <TextView
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/logo_badge"
+        android:gravity="center"
+        android:text="S"
+        android:textColor="#FFFFFF"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="STB STORE"
+          android:textColor="#F5F7FF"
+          android:textSize="20sp"
+          android:textStyle="bold" />
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="TV BOX EDITION"
+          android:textColor="#4FD1FF"
+          android:textSize="11sp" />
+      </LinearLayout>
+    </LinearLayout>
 
     <TextView
-      android:layout_width="0dp"
+      android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:text="STB Store"
-      android:textSize="28sp"
+      android:layout_marginTop="32dp"
+      android:text="MENU"
+      android:textColor="#6C7AA3"
+      android:textSize="13sp"
       android:textStyle="bold" />
 
     <Button
-      android:id="@+id/menu"
+      android:id="@+id/navHome"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="10dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Beranda"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <Button
+      android:id="@+id/navCategory"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Kategori"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <Button
+      android:id="@+id/navInstalled"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Aplikasi Saya"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <Button
+      android:id="@+id/navUpdate"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Pembaruan"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <Button
+      android:id="@+id/navHistory"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Riwayat Update"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <Button
+      android:id="@+id/navDevice"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Perangkat"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <Button
+      android:id="@+id/navHelp"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:background="@drawable/nav_button"
+      android:padding="14dp"
+      android:stateListAnimator="@animator/zoom_focus"
+      android:text="Bantuan"
+      android:textAllCaps="false"
+      android:textColor="#F5F7FF"
+      android:textSize="15sp" />
+
+    <View
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1" />
+
+    <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="Menu" />
+      android:text="STB Store 3.2"
+      android:textColor="#6C7AA3"
+      android:textSize="12sp" />
   </LinearLayout>
 
-  <TextView
-    android:id="@+id/status"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="6dp"
-    android:text="Memeriksa akses…"
-    android:textSize="16sp" />
-
-  <TextView
-    android:id="@+id/updateInfo"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:text="Pembaruan: 0 aplikasi"
-    android:textSize="15sp" />
-
-  <EditText
-    android:id="@+id/search"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="10dp"
-    android:hint="Cari aplikasi..."
-    android:singleLine="true"
-    android:textSize="17sp" />
-
-  <HorizontalScrollView
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
-    android:scrollbars="none">
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:padding="32dp">
 
     <LinearLayout
-      android:id="@+id/categories"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="STB STORE"
+          android:textColor="#F5F7FF"
+          android:textSize="30sp"
+          android:textStyle="bold" />
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="2dp"
+          android:text="Katalog terverifikasi · pasang &amp; update otomatis"
+          android:textColor="#A8B6D8"
+          android:textSize="14sp" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/pill"
+        android:maxWidth="520dp"
+        android:padding="10dp"
+        android:text="Memeriksa akses…"
+        android:textColor="#4FD1FF"
+        android:textSize="14sp" />
+
+      <Button
+        android:id="@+id/menu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/button_small"
+        android:minHeight="48dp"
+        android:stateListAnimator="@animator/zoom_focus"
+        android:text="Menu"
+        android:textColor="#F5F7FF"
+        android:textSize="14sp" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/updateInfo"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:orientation="horizontal" />
-  </HorizontalScrollView>
+      android:layout_marginTop="12dp"
+      android:text="Pembaruan: 0 aplikasi"
+      android:textColor="#A8B6D8"
+      android:textSize="15sp" />
 
-  <androidx.recyclerview.widget.RecyclerView
-    android:id="@+id/recycler"
-    android:layout_width="match_parent"
-    android:layout_height="0dp"
-    android:layout_marginTop="10dp"
-    android:layout_weight="1" />
+    <EditText
+      android:id="@+id/search"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="16dp"
+      android:background="@drawable/input_field"
+      android:hint="Cari aplikasi..."
+      android:minHeight="54dp"
+      android:singleLine="true"
+      android:textColor="#F5F7FF"
+      android:textColorHint="#6C7AA3"
+      android:textSize="17sp" />
 
+    <HorizontalScrollView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="12dp"
+      android:scrollbars="none">
+
+      <LinearLayout
+        android:id="@+id/categories"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/recycler"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_marginTop="16dp"
+      android:layout_weight="1"
+      android:clipToPadding="false"
+      android:paddingBottom="12dp" />
+
+  </LinearLayout>
 </LinearLayout>

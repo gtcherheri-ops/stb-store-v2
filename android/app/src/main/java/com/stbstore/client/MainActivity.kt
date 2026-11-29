@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     adapter = AppAdapter(
       installedCode = { UpdateManager.installedCode(this, it) },
       onClick = { showDetail(it) },
+      onAction = { primaryAction(it) },
     )
 
     findViewById<RecyclerView>(R.id.recycler).apply {
@@ -80,6 +81,61 @@ class MainActivity : Activity() {
     })
 
     findViewById<Button>(R.id.menu).setOnClickListener { showMenu() }
+
+    findViewById<Button>(R.id.navHome).setOnClickListener { navigate("all", R.id.navHome) }
+    findViewById<Button>(R.id.navCategory).setOnClickListener {
+      navigate("all", R.id.navCategory)
+      Toast.makeText(this, "Pilih kategori di baris atas", Toast.LENGTH_SHORT).show()
+    }
+    findViewById<Button>(R.id.navInstalled).setOnClickListener { navigate("installed", R.id.navInstalled) }
+    findViewById<Button>(R.id.navUpdate).setOnClickListener { navigate("update", R.id.navUpdate) }
+    findViewById<Button>(R.id.navHistory).setOnClickListener {
+      selectNav(R.id.navHistory)
+      updateHistoryDialog()
+    }
+    findViewById<Button>(R.id.navDevice).setOnClickListener {
+      selectNav(R.id.navDevice)
+      deviceDialog()
+    }
+    findViewById<Button>(R.id.navHelp).setOnClickListener {
+      selectNav(R.id.navHelp)
+      helpDialog()
+    }
+    selectNav(R.id.navHome)
+  }
+
+  private fun selectNav(id: Int) {
+    for (nav in intArrayOf(
+      R.id.navHome,
+      R.id.navCategory,
+      R.id.navInstalled,
+      R.id.navUpdate,
+      R.id.navHistory,
+      R.id.navDevice,
+      R.id.navHelp,
+    )) {
+      findViewById<Button>(nav).isSelected = nav == id
+    }
+  }
+
+  private fun navigate(target: String, navId: Int) {
+    mode = target
+    selectNav(navId)
+    filter()
+  }
+
+  private fun primaryAction(app: CatalogApp) {
+    val installed = UpdateManager.installedCode(this, app.packageName)
+    val latest = app.latest
+    when {
+      installed > 0L && (latest == null || installed >= latest.versionCode) ->
+        UpdateManager.open(this, app.packageName)
+      latest != null -> Thread {
+        val result = UpdateManager.install(this, app, latest)
+        runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+      }.start()
+      else -> showDetail(app)
+    }
   }
 
   override fun onResume() {
@@ -344,30 +400,26 @@ class MainActivity : Activity() {
 
   private fun handleMenu(label: String) {
     when {
-      label == "Beranda" || label == "Semua aplikasi" -> {
-        mode = "all"
-        filter()
-      }
+      label == "Beranda" || label == "Semua aplikasi" -> navigate("all", R.id.navHome)
       label == "Kategori" -> {
-        mode = "all"
-        filter()
+        navigate("all", R.id.navCategory)
         Toast.makeText(this, "Pilih kategori di baris atas", Toast.LENGTH_SHORT).show()
       }
-      label == "Aplikasi Saya" -> {
-        mode = "installed"
-        filter()
-      }
+      label == "Aplikasi Saya" -> navigate("installed", R.id.navInstalled)
       label == "Cari aplikasi" -> {
         search.requestFocus()
         Toast.makeText(this, "Ketik nama aplikasi di kolom pencarian", Toast.LENGTH_SHORT).show()
       }
       label == "Status aplikasi" -> appStatusDialog()
-      label == "Pembaruan" -> {
-        mode = "update"
-        filter()
+      label == "Pembaruan" -> navigate("update", R.id.navUpdate)
+      label == "Riwayat update" -> {
+        selectNav(R.id.navHistory)
+        updateHistoryDialog()
       }
-      label == "Riwayat update" -> updateHistoryDialog()
-      label == "Perangkat Anda" -> deviceDialog()
+      label == "Perangkat Anda" -> {
+        selectNav(R.id.navDevice)
+        deviceDialog()
+      }
       label == "Login dan masa aktif" -> loginDialog()
       label.startsWith("Update otomatis") -> {
         val next = !autoUpdateEnabled()
@@ -604,7 +656,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.1\n" +
+        "STB Store 3.2\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

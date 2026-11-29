@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="stb_bg">#070B18</color>
+  <color name="stb_panel">#101830</color>
+  <color name="stb_text">#F5F7FF</color>
+  <color name="stb_muted">#A8B6D8</color>
+  <color name="stb_orange">#FF9A3D</color>
+  <color name="stb_cyan">#4FD1FF</color>
+</resources>
