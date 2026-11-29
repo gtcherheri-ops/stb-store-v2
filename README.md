@@ -124,6 +124,21 @@ cd /home/gtcher/stbstore/android
 ./gradlew assembleDebug -PstoreUrl=http://192.168.0.103:3000
 ```
 
+### Impor APK dari flashdisk
+
+Semua APK yang ditaruh di flashdisk STB bisa didaftarkan sekaligus:
+
+```bash
+python3 backend/tools/apk_info.py /path/ke/app.apk
+python3 backend/tools/import_flashdisk.py
+```
+
+`apk_info.py` membaca `package`, `versionCode`, dan `versionName` langsung dari `AndroidManifest.xml` biner (tanpa Android SDK). `import_flashdisk.py` membaca semua APK di `/storage/FA23-A8AC`, memilih versi tertinggi per package, lalu daftar + upload ke backend. Paket `com.stbstore.client` dan `com.stbstore.info` dilewati karena sudah ada di katalog.
+
+Hasil impor flashdisk saat ini: **57 app unik** masuk katalog (total 59 app). Lima file gagal dibaca karena bukan ZIP / `AndroidManifest.xml` rusak: `boxmovie.apk`, `DramaNova v1.3.21 Mod VIP.apk`, `ADB TV 1.12.apk`, `Developer Tools 2.4.2.apk`, `YouTube 4.31.301.apk`.
+
+Di client, tekan **MENU → Segarkan katalog**, lalu cari app dan tekan **PASANG**.
+
 ## Catatan penting
 
 - Katalog sekarang **RSA**, bukan HMAC. Client lama (v2.x) harus di-update karena format tanda tangan berubah.
