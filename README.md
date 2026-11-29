@@ -57,13 +57,22 @@ Hasil build ada di folder `/home/gtcher/stbstore/apk/`:
 
 | File | Fungsi | Ukuran | SHA-256 |
 |---|---|---|---|
-| `client-debug.apk` | Client STB Store (katalog + update otomatis) | 1,6 MB | `322cef58337a0524c64f3204c2bb01addcabcdf3416fe5c9517a3aa1cde99427` |
-| `info-stb.apk` | App asli: Info STB | 799 KB | `1db32475837264b9562a3bf394524ca907af1bf68974b276733e64c3831470dc` |
+| `client-debug.apk` | Client STB Store (katalog + update otomatis) | 1,6 MB | tertera di artefak build terakhir |
+| `info-stb.apk` | App asli: Info STB v1.1.0 | 802 KB | `8cd5994db0852faa8e3e0a08a97d04ebe1a8dc494258a942f5984b7d8cf227a5` |
 
 - Alamat backend tertanam di client: `http://192.168.0.103:3000`
-- `Info STB` sudah terdaftar di store sebagai `info-stb` v1.0.0, package `com.stbstore.info`. Dummy `demo-app` sudah dihapus.
+- `Info STB` terdaftar sebagai `info-stb` v1.1.0 (versionCode 2), package `com.stbstore.info`. Dummy `demo-app` sudah dihapus.
 - Cara install: pindahkan APK ke flashdisk, lalu buka lewat file manager di Android box/TV.
 - Backend harus menyala supaya daftar app muncul. Jalankan seperti di bagian **Jalankan backend**.
+- APK ditandatangani dengan kunci tetap `android/debug.keystore`, jadi update lewat store tidak gagal karena beda tanda tangan.
+
+### APK ke-install tapi tidak muncul di menu
+
+Pada Android TV, aplikasi butuh `banner` agar muncul di launcher. Versi 1.1 sudah punya banner + ikon. Kalau masih tidak kelihatan:
+
+1. Buka **Pengaturan → Aplikasi → Info STB → Buka**.
+2. Atau di home, masuk ke **Semua aplikasi** / baris **Apps**.
+3. Kalau versi 1.0 pernah di-install, **uninstall dulu** sebelum pasang v1.1 (kunci v1.0 dibuat otomatis oleh GitHub, beda dengan kunci tetap).
 
 Mesin ini tidak punya Android SDK, jadi APK di-build otomatis lewat GitHub Actions. Ada dua cara kalau mau build ulang:
 
