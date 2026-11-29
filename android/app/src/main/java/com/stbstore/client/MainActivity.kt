@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -101,6 +102,10 @@ class MainActivity : Activity() {
       selectNav(R.id.navHelp)
       helpDialog()
     }
+    findViewById<Button>(R.id.navHelp).nextFocusDownId = R.id.menu
+    findViewById<Button>(R.id.menu).nextFocusUpId = R.id.navHelp
+    findViewById<Button>(R.id.menu).nextFocusDownId = R.id.search
+    search.nextFocusUpId = R.id.menu
     selectNav(R.id.navHome)
   }
 
@@ -275,10 +280,17 @@ class MainActivity : Activity() {
       allApps.map { it.category }.filter { it.isNotBlank() }.distinct().sorted(),
     )
 
+    var previous: Button? = null
+    var first: Button? = null
     for (name in names) {
       val button = Button(this)
+      button.id = View.generateViewId()
       button.text = name
       button.isFocusable = true
+      button.nextFocusUpId = R.id.search
+      button.nextFocusDownId = R.id.recycler
+      previous?.nextFocusRightId = button.id
+      button.nextFocusLeftId = previous?.id ?: View.NO_ID
       button.setOnClickListener {
         mode = when (name) {
           "Semua" -> "all"
@@ -286,10 +298,15 @@ class MainActivity : Activity() {
           "Pembaruan" -> "update"
           else -> "category:$name"
         }
+        selectNav(if (mode == "all") R.id.navHome else if (mode == "installed") R.id.navInstalled else R.id.navUpdate)
         filter()
       }
       categories.addView(button)
+      if (first == null) first = button
+      previous = button
     }
+    search.nextFocusDownId = first?.id ?: R.id.recycler
+    findViewById<RecyclerView>(R.id.recycler).nextFocusUpId = previous?.id ?: R.id.search
   }
 
   private fun updatable(): List<CatalogApp> = allApps.filter { app ->
@@ -656,7 +673,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.2\n" +
+        "STB Store 3.3\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
