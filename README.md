@@ -57,14 +57,15 @@ Hasil build ada di folder `/home/gtcher/stbstore/apk/`:
 
 | File | Fungsi | Ukuran | SHA-256 |
 |---|---|---|---|
-| `client-debug.apk` | Client STB Store (katalog + update otomatis) | 1,6 MB | tertera di artefak build terakhir |
-| `info-stb.apk` | App asli: Info STB v1.1.0 | 802 KB | `8cd5994db0852faa8e3e0a08a97d04ebe1a8dc494258a942f5984b7d8cf227a5` |
+| `client-debug.apk` | Client STB Store v1.1 (katalog + update otomatis) | 1,6 MB | tertera di artefak build terakhir |
+| `info-stb.apk` | App asli: Info STB v1.3.0 | 822 KB | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Alamat backend tertanam di client: `http://192.168.0.103:3000`
-- `Info STB` terdaftar sebagai `info-stb` v1.1.0 (versionCode 2), package `com.stbstore.info`. Dummy `demo-app` sudah dihapus.
-- Cara install: pindahkan APK ke flashdisk, lalu buka lewat file manager di Android box/TV.
+- `Info STB` terdaftar sebagai `info-stb` v1.3.0 (versionCode 4), package `com.stbstore.info`. Dummy `demo-app` sudah dihapus.
+- Cara install: pindahkan APK ke flashdisk, lalu buka lewat file manager di Android box/TV. Atau lewat ADB: `adb install -r apk/info-stb.apk`.
 - Backend harus menyala supaya daftar app muncul. Jalankan seperti di bagian **Jalankan backend**.
 - APK ditandatangani dengan kunci tetap `android/debug.keystore`, jadi update lewat store tidak gagal karena beda tanda tangan.
+- Di B860H V5, `NetworkInterface.getNetworkInterfaces()` mengembalikan `null`. Info STB v1.3 memakai `ConnectivityManager` sebagai jalur utama, jadi alamat IP tampil (`192.168.0.100`).
 
 ### APK ke-install tapi tidak muncul di menu
 
