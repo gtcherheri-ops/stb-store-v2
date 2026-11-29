@@ -51,7 +51,16 @@ curl -X POST 'http://localhost:3000/api/apps/demo-app/versions?version=1.0.1&ver
 
 ## Client Android TV
 
-Android SDK/Java belum terpasang di mesin ini, jadi APK tidak bisa di-build langsung di sini. Ada dua cara:
+### APK sudah jadi
+
+Hasil build ada di `/home/gtcher/stbstore/apk/app-debug.apk` (1,6 MB).
+
+- Alamat backend tertanam di APK: `http://192.168.0.103:3000`
+- SHA-256: `322cef58337a0524c64f3204c2bb01addcabcdf3416fe5c9517a3aa1cde99427`
+- Cara install: pindahkan APK ke flashdisk, lalu buka lewat file manager di Android box/TV.
+- Backend harus menyala supaya daftar app muncul. Jalankan seperti di bagian **Jalankan backend**.
+
+Mesin ini tidak punya Android SDK, jadi APK di-build otomatis lewat GitHub Actions. Ada dua cara kalau mau build ulang:
 
 ### Cara paling gampang: GitHub Actions (gratis)
 
