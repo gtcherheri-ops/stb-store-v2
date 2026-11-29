@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v3.1 (final) | `e511c45d76446fd5853daaf8c77959f2ef75153677ac9024c124753a11e554a2` |
+| `client-debug.apk` | Client STB Store v3.2 (tampilan baru) | `d681a6d3b5fc7da83c518ae4737f0d9bd33b59b9843bce5099d9c5de33e36131` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.103:3000`
@@ -84,6 +84,14 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Kunci tanda-tangan APK tetap: `android/debug.keystore`
 - Install lewat flashdisk atau ADB: `adb install -r apk/client-debug.apk`
 - Di B860H V5, `NetworkInterface.getNetworkInterfaces()` mengembalikan `null`. Info STB v1.3 memakai `ConnectivityManager`, jadi IP tampil (`192.168.0.100`).
+
+### Tampilan
+
+- Tema gelap ala Mi+ Store: gradient biru-ungu, panel melengkung, aksen oranye/cyan.
+- Sidebar kiri permanen: Beranda, Kategori, Aplikasi Saya, Pembaruan, Riwayat Update, Perangkat, Bantuan.
+- Kartu aplikasi berisi ikon huruf pertama dengan gradasi warna, status berwarna, dan tombol aksi cepat **PASANG / UPDATE / BUKA**.
+- Fokus D-pad membesar halus (`stateListAnimator`) dan sidebar menyala saat dipilih.
+- Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
 ### Alur client
 
