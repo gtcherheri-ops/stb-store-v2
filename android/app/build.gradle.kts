@@ -29,8 +29,8 @@ android {
     applicationId = "com.stbstore.client"
     minSdk = 24
     targetSdk = 35
-    versionCode = 4
-    versionName = "2.1"
+    versionCode = 5
+    versionName = "2.2"
     buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
     buildConfigField("String", "CATALOG_SECRET", "\"$catalogSecret\"")
   }

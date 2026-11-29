@@ -97,8 +97,12 @@ class MainActivity : Activity() {
           runOnUiThread { goLogin() }
           return@Thread
         }
+        val serverDays = response.optInt("daysLeft")
+        prefs().edit()
+          .putLong("expiresAt", response.optLong("expiresAt", prefs().getLong("expiresAt", 0L)))
+          .apply()
         runOnUiThread {
-          status.text = "Masa aktif sisa ${daysLeft()} hari · " +
+          status.text = "Masa aktif sisa $serverDays hari · " +
             if (autoUpdateEnabled()) "Update otomatis aktif" else "Update otomatis nonaktif"
         }
         loadCatalog()
@@ -233,8 +237,12 @@ class MainActivity : Activity() {
     val items = arrayOf(
       "Beranda",
       "Kategori",
+      "Semua aplikasi",
       "Aplikasi Saya",
+      "Cari aplikasi",
+      "Status aplikasi",
       "Pembaruan",
+      "Riwayat update",
       "Perangkat Anda",
       "Login dan masa aktif",
       "Update otomatis: ${if (autoUpdateEnabled()) "Aktif" else "Nonaktif"} (ketuk untuk $toggle)",
@@ -243,52 +251,152 @@ class MainActivity : Activity() {
       "Hubungkan katalog",
       "Segarkan katalog",
       "Hapus unduhan",
+      "Update STB Store",
       "Bantuan dan pengaduan",
       "Tentang",
     )
 
     AlertDialog.Builder(this)
       .setTitle("Menu STB Store")
-      .setItems(items) { _, which -> handleMenu(which) }
+      .setItems(items) { _, which -> handleMenu(items[which]) }
       .show()
   }
 
-  private fun handleMenu(which: Int) {
-    when (which) {
-      0 -> {
+  private fun handleMenu(label: String) {
+    when {
+      label == "Beranda" || label == "Semua aplikasi" -> {
         mode = "all"
         filter()
       }
-      1 -> {
+      label == "Kategori" -> {
         mode = "all"
         filter()
         Toast.makeText(this, "Pilih kategori di baris atas", Toast.LENGTH_SHORT).show()
       }
-      2 -> {
+      label == "Aplikasi Saya" -> {
         mode = "installed"
         filter()
       }
-      3 -> {
+      label == "Cari aplikasi" -> {
+        search.requestFocus()
+        Toast.makeText(this, "Ketik nama aplikasi di kolom pencarian", Toast.LENGTH_SHORT).show()
+      }
+      label == "Status aplikasi" -> appStatusDialog()
+      label == "Pembaruan" -> {
         mode = "update"
         filter()
       }
-      4 -> deviceDialog()
-      5 -> loginDialog()
-      6 -> {
+      label == "Riwayat update" -> updateHistoryDialog()
+      label == "Perangkat Anda" -> deviceDialog()
+      label == "Login dan masa aktif" -> loginDialog()
+      label.startsWith("Update otomatis") -> {
         val next = !autoUpdateEnabled()
         prefs().edit().putBoolean("autoUpdate", next).apply()
         status.text = "Masa aktif sisa ${daysLeft()} hari · " +
           if (next) "Update otomatis aktif" else "Update otomatis nonaktif"
         Toast.makeText(this, "Update otomatis di${if (next) "aktifkan" else "nonaktifkan"}", Toast.LENGTH_SHORT).show()
       }
-      7 -> bulkUpdateDialog()
-      8 -> localApkDialog()
-      9 -> catalogDialog()
-      10 -> loadCatalog()
-      11 -> clearDownloads()
-      12 -> helpDialog()
-      13 -> aboutDialog()
+      label == "Unduh / Pasang banyak" -> bulkUpdateDialog()
+      label == "Pasang APK lokal" -> localApkDialog()
+      label == "Hubungkan katalog" -> catalogDialog()
+      label == "Segarkan katalog" -> loadCatalog()
+      label == "Hapus unduhan" -> clearDownloads()
+      label == "Update STB Store" -> selfUpdateDialog()
+      label == "Bantuan dan pengaduan" -> helpDialog()
+      label == "Tentang" -> aboutDialog()
     }
+  }
+
+  private fun appStatusDialog() {
+    val text = if (allApps.isEmpty()) {
+      "Katalog belum dimuat. Buka Segarkan katalog dulu."
+    } else {
+      allApps.joinToString("\n") { app ->
+        val installed = UpdateManager.installedCode(this, app.packageName)
+        val state = when {
+          installed == 0L && app.latest != null -> "tersedia"
+          app.latest != null && app.latest.versionCode > installed -> "update tersedia"
+          installed > 0L -> "terpasang v$installed"
+          else -> "belum ada versi"
+        }
+        "${app.name}: $state"
+      }
+    }
+    AlertDialog.Builder(this)
+      .setTitle("Status aplikasi")
+      .setMessage(text)
+      .setPositiveButton("OK", null)
+      .show()
+  }
+
+  private fun updateHistoryDialog() {
+    if (allApps.isEmpty()) {
+      Toast.makeText(this, "Katalog belum dimuat", Toast.LENGTH_SHORT).show()
+      return
+    }
+    status.text = "Mengambil riwayat update…"
+    Thread {
+      val lines = mutableListOf<String>()
+      for (app in allApps) {
+        try {
+          val data = JSONObject(Api.get("/api/apps/${app.id}/versions").first).getJSONArray("data")
+          lines.add("【${app.name}】")
+          for (i in 0 until data.length()) {
+            val v = data.getJSONObject(i)
+            val changelog = v.optString("changelog").ifBlank { "-" }
+            lines.add("${v.optString("version")} (${v.optInt("version_code")}) · $changelog")
+          }
+        } catch (_: Exception) {
+          lines.add("【${app.name}】riwayat tidak tersedia")
+        }
+      }
+      runOnUiThread {
+        status.text = "Masa aktif sisa ${daysLeft()} hari"
+        AlertDialog.Builder(this)
+          .setTitle("Riwayat update")
+          .setMessage(lines.joinToString("\n"))
+          .setPositiveButton("OK", null)
+          .show()
+      }
+    }.start()
+  }
+
+  private fun selfUpdateDialog() {
+    val packageName = packageName
+    val installed = UpdateManager.installedCode(this, packageName)
+    val installedName = try {
+      packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    } catch (_: Exception) {
+      "?"
+    }
+    val candidate = allApps.find { it.packageName == packageName || it.id == "stbstore-client" }
+    val text = buildString {
+      append("Versi terpasang: $installedName ($installed)")
+      append("\nKatalog: ")
+      if (candidate?.latest == null) {
+        append("belum ada entri STB Store. Daftarkan app dengan package $packageName di admin.")
+      } else {
+        append("${candidate.latest.version} (${candidate.latest.versionCode})")
+        if (candidate.latest.versionCode > installed) append("\nAda pembaruan.")
+      }
+    }
+
+    val builder = AlertDialog.Builder(this)
+      .setTitle("Update STB Store")
+      .setMessage(text)
+      .setNegativeButton("Tutup", null)
+    if (candidate?.latest != null && candidate.latest.versionCode > installed) {
+      builder.setPositiveButton("Pasang") { _, _ ->
+        val latest = candidate.latest
+        Thread {
+          val result = UpdateManager.install(this, candidate, latest)
+          runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+        }.start()
+      }
+    } else {
+      builder.setPositiveButton("Segarkan") { _, _ -> loadCatalog() }
+    }
+    builder.show()
   }
 
   private fun deviceDialog() {
