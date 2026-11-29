@@ -53,10 +53,15 @@ curl -X POST 'http://localhost:3000/api/apps/demo-app/versions?version=1.0.1&ver
 
 ### APK sudah jadi
 
-Hasil build ada di `/home/gtcher/stbstore/apk/app-debug.apk` (1,6 MB).
+Hasil build ada di folder `/home/gtcher/stbstore/apk/`:
 
-- Alamat backend tertanam di APK: `http://192.168.0.103:3000`
-- SHA-256: `322cef58337a0524c64f3204c2bb01addcabcdf3416fe5c9517a3aa1cde99427`
+| File | Fungsi | Ukuran | SHA-256 |
+|---|---|---|---|
+| `client-debug.apk` | Client STB Store (katalog + update otomatis) | 1,6 MB | `322cef58337a0524c64f3204c2bb01addcabcdf3416fe5c9517a3aa1cde99427` |
+| `info-stb.apk` | App asli: Info STB | 799 KB | `1db32475837264b9562a3bf394524ca907af1bf68974b276733e64c3831470dc` |
+
+- Alamat backend tertanam di client: `http://192.168.0.103:3000`
+- `Info STB` sudah terdaftar di store sebagai `info-stb` v1.0.0, package `com.stbstore.info`. Dummy `demo-app` sudah dihapus.
 - Cara install: pindahkan APK ke flashdisk, lalu buka lewat file manager di Android box/TV.
 - Backend harus menyala supaya daftar app muncul. Jalankan seperti di bagian **Jalankan backend**.
 
