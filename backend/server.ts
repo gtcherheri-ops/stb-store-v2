@@ -1,5 +1,12 @@
 import { Database } from "bun:sqlite"
-import { createHash, createHmac } from "node:crypto"
+import {
+  createHash,
+  createHmac,
+  generateKeyPairSync,
+  randomBytes,
+  sign as cryptoSign,
+} from "node:crypto"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
@@ -9,9 +16,25 @@ const CATALOG_SECRET = process.env.CATALOG_SECRET ?? "stbstore-demo-secret"
 const ROOT = import.meta.dir
 const DB_PATH = join(ROOT, "store.db")
 const STORAGE = join(ROOT, "storage")
+const KEY_DIR = join(ROOT, "keys")
+const PRIVATE_KEY_PATH = join(KEY_DIR, "catalog_private.pem")
+const PUBLIC_KEY_PATH = join(KEY_DIR, "catalog_public.pem")
 const DAY = 86_400_000
 
 await mkdir(STORAGE, { recursive: true })
+mkdirSync(KEY_DIR, { recursive: true })
+
+// Kunci katalog dibuat sekali saat backend pertama jalan. Publik-key ditanam di client.
+if (!existsSync(PRIVATE_KEY_PATH) || !existsSync(PUBLIC_KEY_PATH)) {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: "spki", format: "pem" },
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  })
+  writeFileSync(PRIVATE_KEY_PATH, privateKey, { mode: 0o600 })
+  writeFileSync(PUBLIC_KEY_PATH, publicKey)
+}
+const PRIVATE_KEY = readFileSync(PRIVATE_KEY_PATH, "utf8")
 
 const db = new Database(DB_PATH)
 db.exec(`
@@ -59,7 +82,26 @@ db.exec(`
     expires_at INTEGER NOT NULL,
     last_seen INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
 `)
+
+try {
+  db.exec("ALTER TABLE devices ADD COLUMN revoked INTEGER NOT NULL DEFAULT 0")
+} catch {
+  // Kolom sudah ada.
+}
+
+for (const [key, value] of Object.entries({
+  storeName: "STB Store",
+  adminContact: "Hubungi admin/reseller STB Store Anda.",
+  adminTelegram: "",
+})) {
+  db.query("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)").run(key, value)
+}
 
 type AppRow = {
   id: string
@@ -93,6 +135,7 @@ type DeviceRow = {
   activated_at: number
   expires_at: number
   last_seen: number
+  revoked: number
 }
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -101,6 +144,7 @@ const json = (data: unknown, status = 200, headers: Record<string, string> = {})
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
+      "cache-control": "no-store",
       ...headers,
     },
   })
@@ -129,18 +173,31 @@ function appWithLatest(app: AppRow) {
           changelog: latest.changelog,
           size: latest.size,
           checksum: latest.checksum,
+          checksumAlgorithm: "sha256",
           downloadUrl: `/download/${app.id}/${latest.version_code}`,
         }
       : null,
   }
 }
 
-function sign(body: string) {
+function signCatalog(body: string) {
+  return cryptoSign("sha256", Buffer.from(body), PRIVATE_KEY).toString("base64")
+}
+
+function signLegacy(body: string) {
   return createHmac("sha256", CATALOG_SECRET).update(body).digest("hex")
 }
 
 function dayLeft(expiresAt: number) {
   return Math.max(0, Math.ceil((expiresAt - Date.now()) / DAY))
+}
+
+function deviceView(device: DeviceRow) {
+  return {
+    ...device,
+    active: device.revoked === 0 && device.expires_at > Date.now(),
+    daysLeft: device.revoked === 0 ? dayLeft(device.expires_at) : 0,
+  }
 }
 
 Bun.serve({
@@ -155,7 +212,8 @@ Bun.serve({
         headers: {
           "access-control-allow-origin": "*",
           "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
-          "access-control-allow-headers": "content-type,x-admin-token,x-catalog-signature",
+          "access-control-allow-headers":
+            "content-type,x-admin-token,x-catalog-signature,x-catalog-signature-hmac",
         },
       })
     }
@@ -164,6 +222,28 @@ Bun.serve({
       return new Response(Bun.file(join(ROOT, "admin.html")), {
         headers: { "content-type": "text/html; charset=utf-8" },
       })
+    }
+
+    if (path === "/api/health" && req.method === "GET") {
+      return json({ ok: true, time: Date.now(), apps: (db.query("SELECT COUNT(*) AS n FROM apps").get() as { n: number }).n })
+    }
+
+    if (path === "/api/config") {
+      if (req.method === "GET") {
+        const rows = db.query("SELECT key, value FROM settings").all() as { key: string; value: string }[]
+        return json(Object.fromEntries(rows.map((row) => [row.key, row.value])))
+      }
+      if (req.method === "PUT") {
+        if (!isAdmin(req)) return fail("Unauthorized", 401)
+        const body = (await req.json().catch(() => null)) as Record<string, string> | null
+        for (const key of ["storeName", "adminContact", "adminTelegram"]) {
+          if (body && typeof body[key] === "string") {
+            db.query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+              .run(key, body[key])
+          }
+        }
+        return json({ ok: true })
+      }
     }
 
     // Daftar app + versi terbaru (dipakai admin & kompatibilitas lama)
@@ -180,7 +260,11 @@ Bun.serve({
       }
       db.query(
         `INSERT INTO apps (id, name, package_name, description, category, icon_url, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name, package_name = excluded.package_name,
+           description = excluded.description, category = excluded.category,
+           icon_url = excluded.icon_url`,
       ).run(
         body.id,
         body.name,
@@ -190,7 +274,7 @@ Bun.serve({
         body.iconUrl ?? "",
         Date.now(),
       )
-      return json({ ok: true, id: body.id }, 201)
+      return json({ ok: true, id: body.id })
     }
 
     const manifestMatch = path.match(/^\/api\/apps\/([^/]+)\/manifest$/)
@@ -235,6 +319,10 @@ Bun.serve({
         if (!version || !Number.isInteger(versionCode) || versionCode <= 0) {
           return fail("version dan versionCode wajib valid")
         }
+        const exists = db
+          .query("SELECT id FROM versions WHERE app_id = ? AND version_code = ?")
+          .get(versionsMatch[1], versionCode)
+        if (exists) return fail("versionCode sudah dipakai. Naikkan nomornya.", 409)
 
         const bytes = new Uint8Array(await req.arrayBuffer())
         if (bytes.byteLength === 0) return fail("File kosong")
@@ -280,11 +368,12 @@ Bun.serve({
           "content-type": "application/vnd.android.package-archive",
           "content-disposition": `attachment; filename="${row.file_name}"`,
           "access-control-allow-origin": "*",
+          "cache-control": "no-store",
         },
       })
     }
 
-    // Katalog bertanda tangan — dipakai client setelah login
+    // Katalog bertanda tangan: RSA untuk client baru, HMAC untuk client lama.
     if (path === "/api/catalog" && req.method === "GET") {
       const apps = db.query("SELECT * FROM apps ORDER BY created_at DESC").all() as AppRow[]
       const body = JSON.stringify({
@@ -295,12 +384,13 @@ Bun.serve({
         headers: {
           "content-type": "application/json; charset=utf-8",
           "access-control-allow-origin": "*",
-          "x-catalog-signature": sign(body),
+          "cache-control": "no-store",
+          "x-catalog-signature": signCatalog(body),
+          "x-catalog-signature-hmac": signLegacy(body),
         },
       })
     }
 
-    // Login kode akses
     if (path === "/api/login" && req.method === "POST") {
       const body = (await req.json().catch(() => null)) as Record<string, string> | null
       const code = (body?.code ?? "").trim().toUpperCase()
@@ -313,6 +403,8 @@ Bun.serve({
       let device = db.query("SELECT * FROM devices WHERE device_id = ?").get(deviceId) as
         | DeviceRow
         | undefined
+
+      if (device?.revoked === 1) return fail("Akses perangkat ini diblokir. Hubungi ADMIN.", 403)
 
       if (device && device.code === code) {
         db.query(
@@ -338,12 +430,12 @@ Bun.serve({
       const expiresAt = Date.now() + access.days * DAY
       db.query(
         `INSERT INTO devices
-         (device_id, code, model, android, activated_at, expires_at, last_seen)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+         (device_id, code, model, android, activated_at, expires_at, last_seen, revoked)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(device_id) DO UPDATE SET
            code = excluded.code, model = excluded.model, android = excluded.android,
            activated_at = excluded.activated_at, expires_at = excluded.expires_at,
-           last_seen = excluded.last_seen`,
+           last_seen = excluded.last_seen, revoked = 0`,
       ).run(deviceId, code, body?.model ?? "", body?.android ?? "", Date.now(), expiresAt, Date.now())
 
       return json({ ok: true, active: true, expiresAt, daysLeft: access.days }, 201)
@@ -355,9 +447,11 @@ Bun.serve({
         | DeviceRow
         | undefined
       if (!device) return json({ active: false, reason: "not_registered", daysLeft: 0 })
+      if (device.revoked === 1) return json({ active: false, reason: "revoked", daysLeft: 0 })
       const active = device.expires_at > Date.now()
       if (active) {
         db.query("UPDATE devices SET last_seen = ? WHERE device_id = ?").run(Date.now(), deviceId)
+        device.last_seen = Date.now()
       }
       return json({
         active,
@@ -366,6 +460,7 @@ Bun.serve({
         daysLeft: dayLeft(device.expires_at),
         model: device.model,
         android: device.android,
+        ...deviceView(device),
       })
     }
 
@@ -377,7 +472,7 @@ Bun.serve({
       return json({
         data: codes.map((code) => ({
           ...code,
-          devices: devices.filter((device) => device.code === code.code),
+          devices: devices.filter((device) => device.code === code.code).map(deviceView),
         })),
       })
     }
@@ -385,19 +480,52 @@ Bun.serve({
     if (path === "/api/codes" && req.method === "POST") {
       if (!isAdmin(req)) return fail("Unauthorized", 401)
       const body = (await req.json().catch(() => null)) as Record<string, string | number> | null
-      const code = String(body?.code ?? "").trim().toUpperCase()
+      const code = String(body?.code ?? "").trim().toUpperCase() ||
+        `STB-${randomBytes(3).toString("hex").toUpperCase()}`
       const days = Number(body?.days ?? 30)
       const maxDevices = Number(body?.maxDevices ?? 1)
-      if (!code || !Number.isInteger(days) || days <= 0) {
-        return fail("code dan days wajib valid")
-      }
+      if (!Number.isInteger(days) || days <= 0) return fail("days wajib valid")
       db.query(
         `INSERT INTO codes (code, days, max_devices, note, created_at)
          VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(code) DO UPDATE SET days = excluded.days,
            max_devices = excluded.max_devices, note = excluded.note`,
-      ).run(code, days, Number.isInteger(maxDevices) && maxDevices > 0 ? maxDevices : 1, String(body?.note ?? ""), Date.now())
-      return json({ ok: true, code }, 201)
+      ).run(
+        code,
+        days,
+        Number.isInteger(maxDevices) && maxDevices > 0 ? maxDevices : 1,
+        String(body?.note ?? ""),
+        Date.now(),
+      )
+      return json({ ok: true, code })
+    }
+
+    const deviceActionMatch = path.match(/^\/api\/devices\/([^/]+)\/(extend|revoke|restore)$/)
+    if (deviceActionMatch && req.method === "POST") {
+      if (!isAdmin(req)) return fail("Unauthorized", 401)
+      const deviceId = deviceActionMatch[1]
+      const action = deviceActionMatch[2]
+      const device = db.query("SELECT * FROM devices WHERE device_id = ?").get(deviceId) as
+        | DeviceRow
+        | undefined
+      if (!device) return fail("Perangkat tidak ditemukan", 404)
+
+      if (action === "extend") {
+        const body = (await req.json().catch(() => null)) as { days?: number } | null
+        const days = Number(body?.days ?? 30)
+        if (!Number.isInteger(days) || days <= 0) return fail("days wajib valid")
+        const next = Math.max(Date.now(), device.expires_at) + days * DAY
+        db.query("UPDATE devices SET expires_at = ?, revoked = 0 WHERE device_id = ?").run(next, deviceId)
+        return json({ ok: true, expiresAt: next, daysLeft: dayLeft(next) })
+      }
+
+      if (action === "revoke") {
+        db.query("UPDATE devices SET revoked = 1, expires_at = ? WHERE device_id = ?").run(Date.now(), deviceId)
+        return json({ ok: true, revoked: true })
+      }
+
+      db.query("UPDATE devices SET revoked = 0 WHERE device_id = ?").run(deviceId)
+      return json({ ok: true, revoked: false })
     }
 
     return fail("Not found", 404)
@@ -406,4 +534,4 @@ Bun.serve({
 
 console.log(`STB Store backend jalan di http://localhost:${PORT}`)
 console.log(`Admin UI: http://localhost:${PORT}/admin (token: ${ADMIN_TOKEN})`)
-console.log(`Catalog secret: ${CATALOG_SECRET}`)
+console.log(`Katalog ditandatangani RSA; publik-key: ${PUBLIC_KEY_PATH}`)

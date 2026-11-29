@@ -9,6 +9,7 @@ import android.os.Build
 import android.widget.Toast
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
 import java.net.URL
 import java.security.DigestInputStream
 import java.security.MessageDigest
@@ -29,12 +30,19 @@ object UpdateManager {
       if (installed >= latest.versionCode) return "${app.name} sudah versi terbaru"
 
       val file = File(activity.filesDir, "${app.id}-${latest.versionCode}.apk")
-      val downloadUrl = StoreConfig.BASE_URL + latest.downloadUrl
-      URL(downloadUrl).openStream().use { input ->
-        FileOutputStream(file).use { output -> input.copyTo(output) }
-      }
+      var actual = if (file.exists()) sha256(file) else ""
 
-      val actual = sha256(file)
+      if (!actual.equals(latest.checksum, ignoreCase = true)) {
+        val downloadUrl = StoreConfig.BASE_URL + latest.downloadUrl
+        val connection = URL(downloadUrl).openConnection() as HttpURLConnection
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 60_000
+        connection.inputStream.use { input ->
+          FileOutputStream(file).use { output -> input.copyTo(output) }
+        }
+        connection.disconnect()
+        actual = sha256(file)
+      }
       if (!actual.equals(latest.checksum, ignoreCase = true)) {
         file.delete()
         return "Checksum tidak cocok, pemasangan dibatalkan"

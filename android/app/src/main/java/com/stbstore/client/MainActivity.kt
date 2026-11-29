@@ -2,11 +2,16 @@ package com.stbstore.client
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
+import android.os.Handler
+import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.Button
@@ -29,6 +34,25 @@ class MainActivity : Activity() {
   private lateinit var adapter: AppAdapter
   private var allApps: List<CatalogApp> = emptyList()
   private var mode = "all"
+  private var cacheMode = false
+  private var checking = false
+
+  private val handler = Handler(Looper.getMainLooper())
+  private val statusRunnable = object : Runnable {
+    override fun run() {
+      checkAccess(silent = true)
+      handler.postDelayed(this, 60_000)
+    }
+  }
+  private val installReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      val ok = intent.getIntExtra("status", -1) == PackageInstaller.STATUS_SUCCESS
+      val message = intent.getStringExtra("message") ?: "Hasil pemasangan tidak diketahui"
+      Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+      status.text = "Masa aktif sisa ${daysLeft()} hari · $message"
+      if (ok) loadCatalog(allowAutoUpdate = false)
+    }
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -60,15 +84,29 @@ class MainActivity : Activity() {
 
   override fun onResume() {
     super.onResume()
-    checkAccess()
+    try {
+      registerReceiver(installReceiver, IntentFilter(ACTION_INSTALL))
+    } catch (_: Exception) {
+    }
+    checkAccess(silent = false)
+    handler.removeCallbacks(statusRunnable)
+    handler.postDelayed(statusRunnable, 60_000)
+  }
+
+  override fun onPause() {
+    try {
+      unregisterReceiver(installReceiver)
+    } catch (_: Exception) {
+    }
+    handler.removeCallbacks(statusRunnable)
+    super.onPause()
   }
 
   private fun prefs() = getSharedPreferences("stbstore", MODE_PRIVATE)
 
   private fun deviceId(): String = prefs().getString("deviceId", null) ?: ""
 
-  private fun hardwareId(): String =
-    Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
+  private fun hardwareId(): String = DeviceIdentity.id(this)
 
   private fun autoUpdateEnabled(): Boolean = prefs().getBoolean("autoUpdate", true)
 
@@ -77,56 +115,88 @@ class MainActivity : Activity() {
     return ceil((expires - System.currentTimeMillis()) / 86_400_000.0).toLong().coerceAtLeast(0)
   }
 
+  private fun baseStatus(): String =
+    "Masa aktif sisa ${daysLeft()} hari · " +
+      if (autoUpdateEnabled()) "Update otomatis aktif" else "Update otomatis nonaktif"
+
   private fun goLogin() {
     startActivity(Intent(this, LoginActivity::class.java))
     finish()
   }
 
-  private fun checkAccess() {
+  private fun checkAccess(silent: Boolean) {
+    if (checking) return
     val id = deviceId()
     if (id.isBlank()) {
       goLogin()
       return
     }
+    checking = true
+    if (!silent) status.text = "Memeriksa akses…"
 
-    status.text = "Memeriksa akses…"
     Thread {
+      var serverOk = false
       try {
         val response = JSONObject(Api.get("/api/login/status?deviceId=$id").first)
         if (!response.optBoolean("active")) {
           runOnUiThread { goLogin() }
           return@Thread
         }
-        val serverDays = response.optInt("daysLeft")
-        prefs().edit()
-          .putLong("expiresAt", response.optLong("expiresAt", prefs().getLong("expiresAt", 0L)))
-          .apply()
-        runOnUiThread {
-          status.text = "Masa aktif sisa $serverDays hari · " +
-            if (autoUpdateEnabled()) "Update otomatis aktif" else "Update otomatis nonaktif"
-        }
-        loadCatalog()
+        val expires = response.optLong("expiresAt", prefs().getLong("expiresAt", 0L))
+        prefs().edit().putLong("expiresAt", expires).apply()
+        serverOk = true
+        runOnUiThread { status.text = baseStatus() }
+        loadCatalog(allowAutoUpdate = !silent)
       } catch (e: Exception) {
-        runOnUiThread { status.text = "Gagal memeriksa akses: ${e.message}" }
+        runOnUiThread {
+          if (!serverOk && !silent && !cacheMode) {
+            goLogin()
+          } else {
+            status.text = "Akses offline · ${e.message ?: "server tidak dapat dihubungi"}"
+            if (allApps.isEmpty()) loadCatalog(allowAutoUpdate = false)
+          }
+        }
+      } finally {
+        checking = false
       }
     }.start()
   }
 
-  private fun loadCatalog() {
+  private fun loadCatalog(allowAutoUpdate: Boolean = true) {
     Thread {
+      var apps: List<CatalogApp>
+      var offline = false
+      var note = ""
       try {
         val result = Api.get("/api/catalog")
-        val apps = Catalog.parse(result.first, result.second)
-        allApps = apps
-        runOnUiThread {
-          buildCategories()
-          filter()
-          updateInfo.text = "Pembaruan: ${updatable().size} aplikasi · ${apps.size} di katalog"
-        }
-        if (autoUpdateEnabled()) autoUpdate(apps)
+        apps = Catalog.parse(this, result.first, result.second)
+        File(filesDir, "catalog.json").writeText(result.first)
+        File(filesDir, "catalog.sig").writeText(result.second ?: "")
       } catch (e: Exception) {
-        runOnUiThread { updateInfo.text = "Katalog gagal: ${e.message}" }
+        note = e.message ?: "katalog gagal dimuat"
+        try {
+          val raw = File(filesDir, "catalog.json").readText()
+          val sig = File(filesDir, "catalog.sig").readText()
+          apps = Catalog.parse(this, raw, sig)
+          offline = true
+        } catch (_: Exception) {
+          throw e
+        }
       }
+
+      allApps = apps
+      cacheMode = offline
+      runOnUiThread {
+        buildCategories()
+        filter()
+        updateInfo.text = if (offline) {
+          "Katalog tersimpan · $note · ${apps.size} aplikasi"
+        } else {
+          "Pembaruan: ${updatable().size} aplikasi · ${apps.size} di katalog"
+        }
+        status.text = if (offline) "Mode offline · ${baseStatus()}" else baseStatus()
+      }
+      if (!offline && allowAutoUpdate) autoUpdate(apps)
     }.start()
   }
 
@@ -192,9 +262,7 @@ class MainActivity : Activity() {
       }
     }
     if (updated > 0) {
-      runOnUiThread {
-        status.text = "Masa aktif sisa ${daysLeft()} hari · $updated update dipasang"
-      }
+      runOnUiThread { status.text = "${baseStatus()} · $updated update dipasang" }
     }
   }
 
@@ -292,14 +360,13 @@ class MainActivity : Activity() {
       label.startsWith("Update otomatis") -> {
         val next = !autoUpdateEnabled()
         prefs().edit().putBoolean("autoUpdate", next).apply()
-        status.text = "Masa aktif sisa ${daysLeft()} hari · " +
-          if (next) "Update otomatis aktif" else "Update otomatis nonaktif"
+        status.text = baseStatus()
         Toast.makeText(this, "Update otomatis di${if (next) "aktifkan" else "nonaktifkan"}", Toast.LENGTH_SHORT).show()
       }
       label == "Unduh / Pasang banyak" -> bulkUpdateDialog()
       label == "Pasang APK lokal" -> localApkDialog()
       label == "Hubungkan katalog" -> catalogDialog()
-      label == "Segarkan katalog" -> loadCatalog()
+      label == "Segarkan katalog" -> loadCatalog(allowAutoUpdate = true)
       label == "Hapus unduhan" -> clearDownloads()
       label == "Update STB Store" -> selfUpdateDialog()
       label == "Bantuan dan pengaduan" -> helpDialog()
@@ -351,7 +418,7 @@ class MainActivity : Activity() {
         }
       }
       runOnUiThread {
-        status.text = "Masa aktif sisa ${daysLeft()} hari"
+        status.text = baseStatus()
         AlertDialog.Builder(this)
           .setTitle("Riwayat update")
           .setMessage(lines.joinToString("\n"))
@@ -379,6 +446,7 @@ class MainActivity : Activity() {
         append("${candidate.latest.version} (${candidate.latest.versionCode})")
         if (candidate.latest.versionCode > installed) append("\nAda pembaruan.")
       }
+      if (cacheMode) append("\n\nSedang memakai katalog tersimpan.")
     }
 
     val builder = AlertDialog.Builder(this)
@@ -394,7 +462,7 @@ class MainActivity : Activity() {
         }.start()
       }
     } else {
-      builder.setPositiveButton("Segarkan") { _, _ -> loadCatalog() }
+      builder.setPositiveButton("Segarkan") { _, _ -> loadCatalog(allowAutoUpdate = true) }
     }
     builder.show()
   }
@@ -483,8 +551,12 @@ class MainActivity : Activity() {
   private fun catalogDialog() {
     AlertDialog.Builder(this)
       .setTitle("Hubungkan katalog")
-      .setMessage("Server: ${StoreConfig.BASE_URL}\n\nKatalog diverifikasi dengan HMAC-SHA256.")
-      .setPositiveButton("Segarkan") { _, _ -> loadCatalog() }
+      .setMessage(
+        "Server: ${StoreConfig.BASE_URL}\n\n" +
+          "Tanda tangan: RSA-2048 / SHA-256\n" +
+          "Mode: ${if (cacheMode) "katalog tersimpan" else "online"}",
+      )
+      .setPositiveButton("Segarkan") { _, _ -> loadCatalog(allowAutoUpdate = true) }
       .setNegativeButton("Tutup", null)
       .show()
   }
@@ -496,22 +568,40 @@ class MainActivity : Activity() {
   }
 
   private fun helpDialog() {
-    AlertDialog.Builder(this)
-      .setTitle("Bantuan dan pengaduan")
-      .setMessage(
-        "Hubungi admin/reseller STB Store Anda.\n\n" +
-          "Sertakan ID perangkat, model TV box, dan versi Android agar mudah dibantu.\n\n" +
-          "ID: ${hardwareId()}",
-      )
-      .setPositiveButton("OK", null)
-      .show()
+    Thread {
+      var contact = "Hubungi admin/reseller STB Store Anda."
+      try {
+        val config = JSONObject(Api.get("/api/config").first)
+        contact = config.optString("adminContact").ifBlank { contact }
+        val telegram = config.optString("adminTelegram")
+        if (telegram.isNotBlank()) contact += "\nTelegram: $telegram"
+      } catch (_: Exception) {
+      }
+      val id = hardwareId()
+      runOnUiThread {
+        AlertDialog.Builder(this)
+          .setTitle("Bantuan dan pengaduan")
+          .setMessage("$contact\n\nSertakan ID perangkat:\n$id")
+          .setPositiveButton("OK", null)
+          .show()
+      }
+    }.start()
   }
 
   private fun aboutDialog() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
-      .setMessage("STB Store 2.1\nApp store untuk Android TV / box.\n\nLogin, katalog bertanda tangan, pasang APK, dan update otomatis.")
+      .setMessage(
+        "STB Store 3.0\n" +
+          "App store untuk Android TV / box.\n\n" +
+          "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
+          "katalog offline, dan 19 menu.",
+      )
       .setPositiveButton("OK", null)
       .show()
+  }
+
+  companion object {
+    private const val ACTION_INSTALL = "com.stbstore.client.INSTALL_RESULT"
   }
 }

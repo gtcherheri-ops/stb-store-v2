@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -30,23 +29,44 @@ class LoginActivity : Activity() {
       "ID perangkat: $deviceId"
     findViewById<TextView>(R.id.device_info).text = info
 
-    getSharedPreferences("stbstore", MODE_PRIVATE)
-      .getString("deviceId", null)
+    val prefs = getSharedPreferences("stbstore", MODE_PRIVATE)
+    if (prefs.getInt("identitySchema", 0) != 1) {
+      prefs.edit()
+        .remove("deviceId")
+        .remove("expiresAt")
+        .putInt("identitySchema", 1)
+        .apply()
+    }
+
+    prefs.getString("deviceId", null)
       ?.takeIf { it.isNotBlank() }
       ?.let { checkExisting(it) }
 
     findViewById<Button>(R.id.login).setOnClickListener { login() }
-    findViewById<Button>(R.id.admin).setOnClickListener {
-      AlertDialog.Builder(this)
-        .setTitle("Hubungi ADMIN")
-        .setMessage("Minta kode akses kepada admin/reseller STB Store Anda. Sertakan ID perangkat di bawah ini.")
-        .setPositiveButton("OK", null)
-        .show()
-    }
+    findViewById<Button>(R.id.admin).setOnClickListener { showAdminDialog() }
   }
 
-  private fun deviceId(): String {
-    return Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
+  private fun deviceId(): String = DeviceIdentity.id(this)
+
+  private fun showAdminDialog() {
+    Thread {
+      var contact = "Hubungi admin/reseller STB Store Anda."
+      try {
+        val config = JSONObject(Api.get("/api/config").first)
+        contact = config.optString("adminContact").ifBlank { contact }
+        val telegram = config.optString("adminTelegram")
+        if (telegram.isNotBlank()) contact += "\nTelegram: $telegram"
+      } catch (_: Exception) {
+      }
+      val id = deviceId()
+      runOnUiThread {
+        AlertDialog.Builder(this)
+          .setTitle("Hubungi ADMIN")
+          .setMessage("$contact\n\nSertakan ID perangkat ini:\n$id")
+          .setPositiveButton("OK", null)
+          .show()
+      }
+    }.start()
   }
 
   private fun checkExisting(id: String) {

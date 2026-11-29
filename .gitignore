@@ -1,6 +1,7 @@
 backend/store.db
 backend/store.db-*
 backend/storage/
+backend/keys/catalog_private.pem
 apk/
 *.log
 .DS_Store

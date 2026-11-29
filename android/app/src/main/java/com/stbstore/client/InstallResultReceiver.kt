@@ -25,5 +25,11 @@ class InstallResultReceiver : BroadcastReceiver() {
     }
 
     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    context.sendBroadcast(
+      Intent("com.stbstore.client.INSTALL_RESULT")
+        .setPackage(context.packageName)
+        .putExtra("status", status)
+        .putExtra("message", message),
+    )
   }
 }

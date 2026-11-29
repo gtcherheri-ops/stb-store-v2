@@ -1,5 +1,7 @@
 package com.stbstore.client
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -45,12 +47,26 @@ class AppAdapter(
 
       val latest = app.latest?.versionCode ?: 0L
       val installed = installedCode(app.packageName)
-      state.text = when {
-        installed == 0L && latest > 0L -> "Tersedia · ${app.latest?.version}"
-        installed > 0L && latest > installed -> "Update tersedia · ${app.latest?.version}"
-        installed > 0L -> "Terpasang · v$installed"
-        else -> "Belum ada versi"
+      when {
+        installed == 0L && latest > 0L ->
+          setState("Tersedia · ${app.latest?.version}", Color.rgb(21, 101, 192))
+        installed > 0L && latest > installed ->
+          setState("Update tersedia · ${app.latest?.version}", Color.rgb(230, 81, 0))
+        installed > 0L ->
+          setState("Terpasang · v$installed", Color.rgb(46, 125, 50))
+        else ->
+          setState("Belum ada versi", Color.rgb(97, 97, 97))
       }
+    }
+
+    private fun setState(text: String, color: Int) {
+      state.text = text
+      state.setTextColor(color)
+      val badge = GradientDrawable()
+      badge.setColor(Color.argb(28, Color.red(color), Color.green(color), Color.blue(color)))
+      badge.cornerRadius = 8f
+      state.background = badge
+      state.setPadding(12, 6, 12, 6)
     }
   }
 }
