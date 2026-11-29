@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v3.2 (tampilan baru) | `d681a6d3b5fc7da83c518ae4737f0d9bd33b59b9843bce5099d9c5de33e36131` |
+| `client-debug.apk` | Client STB Store v3.3 (fokus remote diperbaiki) | `3016a424fe92ed38df086f20edcf5448449b749cc59be77bdf2df8e93f2979c8` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.103:3000`
@@ -91,6 +91,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Sidebar kiri permanen: Beranda, Kategori, Aplikasi Saya, Pembaruan, Riwayat Update, Perangkat, Bantuan.
 - Kartu aplikasi berisi ikon huruf pertama dengan gradasi warna, status berwarna, dan tombol aksi cepat **PASANG / UPDATE / BUKA**.
 - Fokus D-pad membesar halus (`stateListAnimator`) dan sidebar menyala saat dipilih.
+- Urutan fokus remote: sidebar → MENU → kolom cari → kategori → kartu → tombol aksi. Sebelumnya fokus berhenti di sidebar, jadi tombol kartu tidak bisa dipilih.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
 ### Alur client
