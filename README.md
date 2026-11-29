@@ -57,7 +57,7 @@ Hasil build ada di folder `/home/gtcher/stbstore/apk/`:
 
 | File | Fungsi | Ukuran | SHA-256 |
 |---|---|---|---|
-| `client-debug.apk` | Client STB Store v1.1 (katalog + update otomatis) | 1,6 MB | tertera di artefak build terakhir |
+| `client-debug.apk` | Client STB Store v1.1 (katalog + update otomatis) | 1,6 MB | `81b85d2edec04b40a18a4a09b5048b6e3efafbbe9f43be907e0260adba7e6311` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | 822 KB | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Alamat backend tertanam di client: `http://192.168.0.103:3000`
