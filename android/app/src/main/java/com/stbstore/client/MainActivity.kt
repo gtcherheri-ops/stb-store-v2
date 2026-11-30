@@ -108,6 +108,8 @@ class MainActivity : Activity() {
     findViewById<Button>(R.id.menu).nextFocusDownId = R.id.search
     search.nextFocusUpId = R.id.menu
     selectNav(R.id.navHome)
+    UpdateAlerts.schedule(this)
+    UpdateAlerts.requestNotificationPermission(this)
   }
 
   private fun selectNav(id: Int) {
@@ -220,6 +222,16 @@ class MainActivity : Activity() {
         serverOk = true
         runOnUiThread { status.text = baseStatus() }
         loadCatalog(allowAutoUpdate = !silent)
+        try {
+          val alerts = UpdateAlerts.fetch(this@MainActivity).first
+          if (alerts.isNotEmpty()) {
+            runOnUiThread {
+              if (!silent) showUpdateAlerts(alerts)
+              else UpdateAlerts.notify(this@MainActivity, alerts)
+            }
+          }
+        } catch (_: Exception) {
+        }
       } catch (e: Exception) {
         runOnUiThread {
           val cached = File(filesDir, "catalog.json").exists()
@@ -411,6 +423,17 @@ class MainActivity : Activity() {
           }.start()
         }
       }
+      .show()
+  }
+
+  private fun showUpdateAlerts(alerts: List<UpdateAlerts.Alert>) {
+    val lines = alerts.take(6).map { "• ${it.name} ${it.version}${if (it.changelog.isBlank()) "" else " — ${it.changelog}"}" }
+    val more = if (alerts.size > 6) "\n+ ${alerts.size - 6} aplikasi lainnya" else ""
+    AlertDialog.Builder(this)
+      .setTitle(if (alerts.size == 1) "Pembaruan tersedia" else "${alerts.size} pembaruan tersedia")
+      .setMessage(lines.joinToString("\n") + more)
+      .setNegativeButton("Nanti", null)
+      .setPositiveButton("Lihat Pembaruan") { _, _ -> navigate("update", R.id.navUpdate) }
       .show()
   }
 
@@ -702,7 +725,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.6\n" +
+        "STB Store 3.7\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

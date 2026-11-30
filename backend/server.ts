@@ -85,6 +85,18 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS update_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    app_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    package_name TEXT NOT NULL,
+    version TEXT NOT NULL,
+    version_code INTEGER NOT NULL,
+    changelog TEXT NOT NULL DEFAULT '',
+    published INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
 `)
 
 try {
@@ -121,6 +133,17 @@ type VersionRow = {
   size: number
   checksum: string
   published: number
+  created_at: number
+}
+
+type UpdateAlertRow = {
+  id: number
+  app_id: string
+  name: string
+  package_name: string
+  version: string
+  version_code: number
+  changelog: string
   created_at: number
 }
 
@@ -192,6 +215,14 @@ function deviceView(device: DeviceRow) {
     active: device.revoked === 0 && device.expires_at > Date.now(),
     daysLeft: device.revoked === 0 ? dayLeft(device.expires_at) : 0,
   }
+}
+
+function publishUpdateAlert(app: AppRow, version: string, versionCode: number, changelog: string) {
+  db.query(
+    `INSERT INTO update_alerts
+     (app_id, name, package_name, version, version_code, changelog, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(app.id, app.name, app.package_name, version, versionCode, changelog, Date.now())
 }
 
 Bun.serve({
@@ -302,7 +333,9 @@ Bun.serve({
 
       if (req.method === "POST") {
         if (!isAdmin(req)) return fail("Unauthorized", 401)
-        const app = db.query("SELECT id FROM apps WHERE id = ?").get(versionsMatch[1])
+        const app = db.query("SELECT * FROM apps WHERE id = ?").get(versionsMatch[1]) as
+          | AppRow
+          | undefined
         if (!app) return fail("App not found", 404)
 
         const version = url.searchParams.get("version")
@@ -341,6 +374,7 @@ Bun.serve({
           checksum,
           Date.now(),
         )
+        publishUpdateAlert(app, version, versionCode, changelog)
 
         return json({ ok: true, version, versionCode, checksum }, 201)
       }
@@ -382,6 +416,39 @@ Bun.serve({
           "x-catalog-signature": signCatalog(body),
         },
       })
+    }
+
+    // Siaran update: client mengambil alert sejak timestamp terakhir yang disimpan.
+    if (path === "/api/update-alerts") {
+      if (req.method === "GET") {
+        const since = Number(url.searchParams.get("since") ?? 0) || 0
+        const rows = db
+          .query(
+            `SELECT * FROM update_alerts
+             WHERE created_at > ? AND published = 1
+             ORDER BY created_at DESC LIMIT 50`,
+          )
+          .all(since) as UpdateAlertRow[]
+        return json({
+          data: rows,
+          serverTime: Date.now(),
+        })
+      }
+
+      if (req.method === "POST") {
+        if (!isAdmin(req)) return fail("Unauthorized", 401)
+        const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
+        const appID = String(body?.appId ?? "")
+        const app = db.query("SELECT * FROM apps WHERE id = ?").get(appID) as AppRow | undefined
+        if (!app) return fail("App not found", 404)
+        const version = String(body?.version ?? "").trim()
+        const versionCode = Number(body?.versionCode)
+        if (!version || !Number.isInteger(versionCode) || versionCode <= 0) {
+          return fail("version dan versionCode wajib valid")
+        }
+        publishUpdateAlert(app, version, versionCode, String(body?.changelog ?? ""))
+        return json({ ok: true }, 201)
+      }
     }
 
     if (path === "/api/login" && req.method === "POST") {
