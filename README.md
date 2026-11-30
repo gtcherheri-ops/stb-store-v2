@@ -37,6 +37,21 @@ Buka:
 
 Kunci RSA katalog dibuat otomatis saat backend pertama jalan. Jangan hapus `backend/keys/catalog_private.pem`; kalau hilang, katalog lama tidak bisa diverifikasi client.
 
+### Auto-start backend
+
+Backend dijaga cron user `gtcher` (cron sudah `active`/`enabled`):
+
+```cron
+@reboot /home/gtcher/stbstore-backups/ensure-backend.sh >/dev/null 2>&1
+* * * * * /home/gtcher/stbstore-backups/ensure-backend.sh >/dev/null 2>&1
+```
+
+- `/home/gtcher/stbstore-backups/ensure-backend.sh` cek `http://127.0.0.1:3000/api/health`. Kalau mati atau `apps` turun dari target, script menghentikan proses lama, memulihkan DB, lalu menyalakan backend lagi.
+- Backup katalog: `/home/gtcher/stbstore-backups/store.db.bak` (59 app / 87 versi / 20 alert). Backup dibuat setelah `PRAGMA wal_checkpoint(TRUNCATE)` + `VACUUM INTO`, jadi aman dipakai saat mati listrik mendadak.
+- Log penjaga: `/home/gtcher/stbstore-backups/watchdog.log`; log server tetap di `backend/server.log`.
+- systemd user tidak dipakai karena `loginctl enable-linger gtcher` ditolak (`Access denied`); cron tetap jalan walau belum login.
+- Cara matikan sementara: `crontab -e`, hapus dua baris di atas. Cara cek: `crontab -l` dan `curl http://localhost:3000/api/health`.
+
 ### Endpoint utama
 
 | Method | Path | Fungsi |
