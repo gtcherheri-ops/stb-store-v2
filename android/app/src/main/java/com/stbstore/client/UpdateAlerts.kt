@@ -51,13 +51,16 @@ object UpdateAlerts {
     if (array != null) {
       for (i in 0 until array.length()) {
         val item = array.getJSONObject(i)
+        val packageName = item.optString("package_name")
+        val versionCode = item.optLong("version_code")
+        if (versionCode <= UpdateManager.installedCode(context, packageName)) continue
         alerts.add(
           Alert(
             appId = item.optString("app_id"),
             name = item.optString("name"),
-            packageName = item.optString("package_name"),
+            packageName = packageName,
             version = item.optString("version"),
-            versionCode = item.optLong("version_code"),
+            versionCode = versionCode,
             changelog = item.optString("changelog"),
             createdAt = item.optLong("created_at"),
           ),
