@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v3.4 (bar atas ringkas) | `95e2ec8a46ba53ceaf4546b3718e92ec334376c9aed731bbd6e06abb696c1c4b` |
+| `client-debug.apk` | Client STB Store v3.5 (header minimum) | `c2f8c47845ddc3730b74fec45cefa2c65746213ae3896312b8c277c99e23af01` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -92,7 +92,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Kartu aplikasi berisi ikon huruf pertama dengan gradasi warna, status berwarna, dan tombol aksi cepat **PASANG / UPDATE / BUKA**.
 - Fokus D-pad membesar halus (`stateListAnimator`) dan sidebar menyala saat dipilih.
 - Urutan fokus remote: sidebar → MENU → kolom cari → kategori → kartu → tombol aksi. Sebelumnya fokus berhenti di sidebar, jadi tombol kartu tidak bisa dipilih.
-- Bar atas dipangkas (judul 22sp, status satu baris, tombol Menu 36dp, padding konten 20dp) supaya grid aplikasi dapat ruang lebih besar.
+- Bar atas dipangkas bertahap: subtitle dihapus, judul 20sp, status satu baris 11sp, tombol Menu 32dp, padding konten 14dp, chip kategori 12sp. Grid aplikasi sekarang mulai lebih tinggi dengan area lebih luas.
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
