@@ -32,10 +32,9 @@
         android:orientation="vertical">
 
         <TextView
-          android:id="@+id/headerClock"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:text="--:-- · -, -- --- ----"
+          android:text="GTC*APP*STORE"
           android:textColor="#F5F7FF"
           android:textSize="20sp"
           android:textStyle="bold" />
@@ -157,7 +156,7 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="GTC*APP*STORE 5.1"
+      android:text="GTC*APP*STORE 5.2"
       android:textColor="#6C7AA3"
       android:textSize="12sp" />
   </LinearLayout>
@@ -182,9 +181,10 @@
         android:orientation="vertical">
 
         <TextView
+          android:id="@+id/headerClock"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:text="GTC*APP*STORE"
+          android:text="--:-- · -, -- --- ----"
           android:textColor="#F5F7FF"
           android:textSize="16sp"
           android:textStyle="bold" />
