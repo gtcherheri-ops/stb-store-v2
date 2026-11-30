@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v3.6 (deteksi update nyata) | `4d12e29e4e7b126690362e004c5230c528feaec2c660d80b1d8ad26803a24536` |
+| `client-debug.apk` | Client STB Store v3.8 (siaran update ke semua client) | `f9099b5812836ee39322944c5142b4e28e5770e580973441a1426c22891b3c2c` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -97,6 +97,10 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Bila ada pembaruan, jumlahnya tampil di bar atas, sidebar **Pembaruan (n)**, dan chip **PEMBARUAN (n)**. Warna berubah jingga. Bila tidak ada: "Semua terbaru · 59 di katalog".
 - Tombol update otomatis kini benar-benar dihormati; auto-install hanya menyentuh aplikasi yang sudah terpasang.
 - Aplikasi yang memunculkan prompt update dari dalam aplikasinya tetap tidak bisa dikenali STB Store jika package-nya belum ada di katalog. Import APK-nya lewat `import_flashdisk.py` agar masuk katalog dan bisa di-update dari toko.
+- Server menyimpan **siaran update** di tabel `update_alerts`. Setiap upload versi baru otomatis membuat alert. Admin juga bisa menambah alert manual lewat `POST /api/update-alerts` dengan header `x-admin-token`.
+- Client mem polling `GET /api/update-alerts?since=<timestamp>` tiap menit (alarm + saat toko dibuka). Alert hanya ditampilkan jika `version_code` alert lebih baru dari versi yang terpasang di perangkat itu.
+- Alert tampil sebagai dialog "Pembaruan tersedia", notifikasi Android (dengan izin `POST_NOTIFICATIONS`), dan penanda **Pembaruan (n)** di sidebar. Alarm dijadwalkan ulang saat boot.
+- Contoh kasus: Dopamine TV meminta v1.0.9 (build 13) saat terpasang build 12. APK diambil dari endpoint update resminya, dimasukkan ke katalog, dan alertnya tersebar ke semua client.
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
