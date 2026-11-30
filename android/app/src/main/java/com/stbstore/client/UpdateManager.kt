@@ -1,11 +1,14 @@
 package com.stbstore.client
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import java.io.File
@@ -74,6 +77,28 @@ object UpdateManager {
   }
 
   private fun installApk(activity: Activity, file: File, label: String): String {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+      activity.runOnUiThread {
+        AlertDialog.Builder(activity)
+          .setTitle("Izin pasang APK")
+          .setMessage(
+            "STB Store belum diizinkan memasang aplikasi tidak dikenal. " +
+              "Pilih Setelan, aktifkan izin untuk STB Store, lalu tekan PASANG/UPDATE lagi.",
+          )
+          .setPositiveButton("Buka Setelan") { _, _ ->
+            val appUri = Uri.parse("package:${activity.packageName}")
+            try {
+              activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, appUri))
+            } catch (_: Exception) {
+              activity.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            }
+          }
+          .setNegativeButton("Batal", null)
+          .show()
+      }
+      return "Izinkan pasang aplikasi tidak dikenal dulu"
+    }
+
     val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
     val intent = Intent(Intent.ACTION_VIEW).apply {
       setDataAndType(uri, "application/vnd.android.package-archive")

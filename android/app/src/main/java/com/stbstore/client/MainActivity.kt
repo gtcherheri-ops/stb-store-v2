@@ -468,6 +468,7 @@ class MainActivity : Activity() {
       "Update otomatis: ${if (autoUpdateEnabled()) "Aktif" else "Nonaktif"} (ketuk untuk $toggle)",
       "Unduh / Pasang banyak",
       "Pasang APK lokal",
+      "Izin pasang APK",
       "Hubungkan katalog",
       "Segarkan katalog",
       "Hapus unduhan",
@@ -513,6 +514,7 @@ class MainActivity : Activity() {
       }
       label == "Unduh / Pasang banyak" -> bulkUpdateDialog()
       label == "Pasang APK lokal" -> localApkDialog()
+      label == "Izin pasang APK" -> installPermissionDialog()
       label == "Hubungkan katalog" -> catalogDialog()
       label == "Segarkan katalog" -> loadCatalog(allowAutoUpdate = true)
       label == "Hapus unduhan" -> clearDownloads()
@@ -663,6 +665,33 @@ class MainActivity : Activity() {
       .show()
   }
 
+  private fun installPermissionDialog() {
+    val allowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      packageManager.canRequestPackageInstalls()
+    } else {
+      true
+    }
+    AlertDialog.Builder(this)
+      .setTitle("Izin pasang APK")
+      .setMessage(
+        if (allowed) {
+          "Izin Memasang aplikasi tidak dikenal sudah aktif untuk STB Store."
+        } else {
+          "Aktifkan izin Memasang aplikasi tidak dikenal untuk STB Store agar tombol PASANG/UPDATE bisa memasang APK."
+        },
+      )
+      .setPositiveButton("Buka Setelan") { _, _ ->
+        val appUri = Uri.parse("package:$packageName")
+        try {
+          startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, appUri))
+        } catch (_: Exception) {
+          startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+        }
+      }
+      .setNegativeButton("Tutup", null)
+      .show()
+  }
+
   private fun localApkDialog() {
     AlertDialog.Builder(this)
       .setTitle("Pasang APK lokal")
@@ -740,7 +769,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 4.4\n" +
+        "STB Store 4.5\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="TV BOX EDITION  ·  v4.4"
+            android:text="TV BOX EDITION  ·  v4.5"
             android:textColor="#4FD1FF"
             android:textSize="14sp" />
         </LinearLayout>
