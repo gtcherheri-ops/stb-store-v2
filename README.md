@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client GTC*APP*STORE v5.2 (jam/tanggal di header) | `f6673067482c6cac6bcf8eaef4f6dede96d8376122d84c4681cc7bbb83366893` |
+| `client-debug.apk` | Client GTC*APP*STORE v5.3 (Info STB digabung) | `8e98c11be5454e103d8c7dd30e7d6790be2722767b4906a366b34e0c45c1d414` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -85,7 +85,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Install lewat flashdisk atau ADB: `adb install -r apk/client-debug.apk`
 - Tombol **PASANG / UPDATE / BUKA** kini membuka installer sistem Android lewat `FileProvider`, bukan `PackageInstaller` langsung, agar dialog konfirmasi TV tampil normal.
 - Jika pemasangan ditolak, buka `MENU → Izin pasang APK` atau aktifkan **Sumber tidak dikenal / Unknown sources** di `Setelan → Keamanan/Privasi`. Setting global `install_non_market_apps=1` juga dipakai di B860H V5.
-- Di B860H V5, `NetworkInterface.getNetworkInterfaces()` mengembalikan `null`. Info STB v1.3 memakai `ConnectivityManager`, jadi IP tampil (`192.168.0.100`).
+- Di B860H V5, `NetworkInterface.getNetworkInterfaces()` mengembalikan `null`, jadi GTC*APP*STORE memakai `ConnectivityManager.getLinkProperties()` dulu lalu fallback `NetworkInterface`. Menu **Perangkat Anda** kini menampilkan `IP STB: 192.168.0.100` dan alamat toko, jadi Info STB tidak wajib dipasang (app lama tetap boleh dibiarkan).
 
 ### Tampilan
 
