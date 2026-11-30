@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +27,8 @@ import androidx.recyclerview.widget.RecyclerView
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -634,10 +637,38 @@ class MainActivity : Activity() {
     builder.show()
   }
 
+  private fun localIp(): String {
+    val fromConnectivity = try {
+      val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      val network = manager.activeNetwork
+      val links = network?.let { manager.getLinkProperties(it) }?.linkAddresses
+      links?.map { it.address }
+        ?.filterIsInstance<Inet4Address>()
+        ?.firstOrNull { !it.isLoopbackAddress }
+        ?.hostAddress
+    } catch (_: Exception) {
+      null
+    }
+    if (!fromConnectivity.isNullOrBlank()) return fromConnectivity
+
+    return try {
+      NetworkInterface.getNetworkInterfaces()
+        ?.toList()
+        ?.flatMap { it.inetAddresses.toList() }
+        ?.filterIsInstance<Inet4Address>()
+        ?.firstOrNull { !it.isLoopbackAddress }
+        ?.hostAddress ?: "(tidak tersedia)"
+    } catch (_: Exception) {
+      "(tidak tersedia)"
+    }
+  }
+
   private fun deviceDialog() {
     val text = "Perangkat: ${Build.MODEL}\n" +
       "Merek: ${Build.BRAND}\n" +
       "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
+      "IP STB: ${localIp()}\n" +
+      "Alamat toko: ${BuildConfig.STORE_URL}\n" +
       "ID perangkat: ${hardwareId()}\n" +
       "Masa aktif: ${daysLeft()} hari"
     AlertDialog.Builder(this).setTitle("Perangkat Anda").setMessage(text).setPositiveButton("OK", null).show()
@@ -793,7 +824,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 5.2\n" +
+        "GTC*APP*STORE 5.3\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
