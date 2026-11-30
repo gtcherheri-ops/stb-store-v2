@@ -286,6 +286,9 @@ class MainActivity : Activity() {
       val button = Button(this)
       button.id = View.generateViewId()
       button.text = name
+      button.textSize = 12f
+      button.setPadding(10, 4, 10, 4)
+      button.minHeight = 0
       button.isFocusable = true
       button.nextFocusUpId = R.id.search
       button.nextFocusDownId = R.id.recycler
@@ -673,7 +676,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.4\n" +
+        "STB Store 3.5\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
