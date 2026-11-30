@@ -18,15 +18,12 @@
       android:gravity="center_vertical"
       android:orientation="horizontal">
 
-      <TextView
+      <ImageView
         android:layout_width="52dp"
         android:layout_height="52dp"
-        android:background="@drawable/logo_badge"
-        android:gravity="center"
-        android:text="S"
-        android:textColor="#FFFFFF"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:contentDescription="Logo GTC*APP*STORE"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_launcher" />
 
       <LinearLayout
         android:layout_width="wrap_content"
@@ -159,7 +156,7 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="GTC*APP*STORE 4.9"
+      android:text="GTC*APP*STORE 5.0"
       android:textColor="#6C7AA3"
       android:textSize="12sp" />
   </LinearLayout>
