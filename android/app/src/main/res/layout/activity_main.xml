@@ -23,7 +23,7 @@
         android:layout_height="52dp"
         android:contentDescription="Logo GTC*APP*STORE"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_launcher" />
+        android:elevation="4dp" android:src="@drawable/ic_launcher" />
 
       <LinearLayout
         android:layout_width="wrap_content"
@@ -35,7 +35,7 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:text="GTC*APP*STORE"
-          android:textColor="#F5F7FF"
+          android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
           android:textSize="20sp"
           android:textStyle="bold" />
 
@@ -64,10 +64,10 @@
       android:layout_marginTop="10dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Beranda"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <Button
@@ -77,10 +77,10 @@
       android:layout_marginTop="8dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Kategori"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <Button
@@ -90,10 +90,10 @@
       android:layout_marginTop="8dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Aplikasi Saya"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <Button
@@ -103,10 +103,10 @@
       android:layout_marginTop="8dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Pembaruan"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <Button
@@ -116,10 +116,10 @@
       android:layout_marginTop="8dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Riwayat Update"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <Button
@@ -129,10 +129,10 @@
       android:layout_marginTop="8dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Perangkat"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <Button
@@ -142,10 +142,10 @@
       android:layout_marginTop="8dp"
       android:background="@drawable/nav_button"
       android:padding="14dp"
-      android:stateListAnimator="@animator/zoom_focus"
+      android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
       android:text="Bantuan"
       android:textAllCaps="false"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textSize="15sp" />
 
     <View
@@ -156,7 +156,7 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="GTC*APP*STORE 5.3"
+      android:text="GTC*APP*STORE 5.4"
       android:textColor="#6C7AA3"
       android:textSize="12sp" />
   </LinearLayout>
@@ -185,7 +185,7 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:text="--:-- · -, -- --- ----"
-          android:textColor="#F5F7FF"
+          android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
           android:textSize="16sp"
           android:textStyle="bold" />
 
@@ -220,9 +220,9 @@
         android:minHeight="28dp"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
-        android:stateListAnimator="@animator/zoom_focus"
+        android:elevation="3dp" android:stateListAnimator="@animator/zoom_focus"
         android:text="Menu"
-        android:textColor="#F5F7FF"
+        android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
         android:textSize="11sp" />
     </LinearLayout>
 
@@ -235,7 +235,7 @@
       android:hint="Cari aplikasi..."
       android:minHeight="32dp"
       android:singleLine="true"
-      android:textColor="#F5F7FF"
+      android:textColor="#F5F7FF" android:shadowColor="#99000000" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="3"
       android:textColorHint="#6C7AA3"
       android:textSize="13sp" />
 

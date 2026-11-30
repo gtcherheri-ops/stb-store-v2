@@ -10,6 +10,10 @@
         android:propertyName="scaleY"
         android:valueTo="1.035"
         android:duration="120" />
+      <objectAnimator
+        android:propertyName="elevation"
+        android:valueTo="10dp"
+        android:duration="120" />
     </set>
   </item>
   <item>
@@ -21,6 +25,10 @@
       <objectAnimator
         android:propertyName="scaleY"
         android:valueTo="1.0"
+        android:duration="120" />
+      <objectAnimator
+        android:propertyName="elevation"
+        android:valueTo="2dp"
         android:duration="120" />
     </set>
   </item>
