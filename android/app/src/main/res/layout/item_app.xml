@@ -70,26 +70,6 @@
         android:layout_weight="1" />
 
       <Button
-        android:id="@+id/updateAction"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/button_update"
-        android:minHeight="0dp"
-        android:minWidth="0dp"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="7dp"
-        android:paddingBottom="7dp"
-        android:stateListAnimator="@animator/zoom_focus"
-        android:text="UPDATE"
-        android:textAllCaps="true"
-        android:textColor="#FF9A3D"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
-
-      <Button
         android:id="@+id/action"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -106,6 +86,26 @@
         android:textColor="#4FD1FF"
         android:textSize="12sp"
         android:textStyle="bold" />
+
+      <Button
+        android:id="@+id/updateAction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/button_update"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="7dp"
+        android:paddingBottom="7dp"
+        android:stateListAnimator="@animator/zoom_focus"
+        android:text="UPDATE"
+        android:textAllCaps="true"
+        android:textColor="#FF9A3D"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
     </LinearLayout>
   </LinearLayout>
 </LinearLayout>

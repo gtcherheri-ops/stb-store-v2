@@ -75,7 +75,7 @@ class AppAdapter(
           showUpdate(false)
         }
         installed > 0L && latest > installed -> {
-          setState("Update ${app.latest?.version}", ORANGE)
+          setState("Update", ORANGE)
           action.text = "BUKA"
           showUpdate(true)
         }
