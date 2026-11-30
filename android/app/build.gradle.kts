@@ -25,8 +25,8 @@ android {
     applicationId = "com.stbstore.client"
     minSdk = 24
     targetSdk = 35
-    versionCode = 19
-    versionName = "4.3"
+    versionCode = 20
+    versionName = "4.4"
     buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
   }
 
@@ -46,4 +46,5 @@ android {
 
 dependencies {
   implementation("androidx.recyclerview:recyclerview:1.3.2")
+  implementation("androidx.core:core-ktx:1.13.1")
 }

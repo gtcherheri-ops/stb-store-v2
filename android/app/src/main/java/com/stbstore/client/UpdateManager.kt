@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -73,23 +74,14 @@ object UpdateManager {
   }
 
   private fun installApk(activity: Activity, file: File, label: String): String {
-    val installer = activity.packageManager.packageInstaller
-    val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-    val sessionId = installer.createSession(params)
-    val session = installer.openSession(sessionId)
-
-    session.openWrite("base.apk", 0, file.length()).use { out ->
-      file.inputStream().use { it.copyTo(out) }
-      session.fsync(out)
+    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+      setDataAndType(uri, "application/vnd.android.package-archive")
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-
-    val intent = Intent(activity, InstallResultReceiver::class.java)
-    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    val pending = PendingIntent.getBroadcast(activity, sessionId, intent, flags)
-    session.commit(pending.intentSender)
-    session.close()
-
-    return "Menginstal $label…"
+    activity.runOnUiThread { activity.startActivity(intent) }
+    return "Membuka installer: $label"
   }
 
   private fun sha256(file: File): String {
