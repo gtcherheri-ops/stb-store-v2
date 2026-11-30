@@ -1,4 +1,4 @@
-# STB Store
+# GTC*APP*STORE
 
 App store untuk Android TV / Android box, mirip Mi+ Store: login kode akses, masa aktif, ID perangkat, katalog bertanda tangan RSA, pencarian, pasang aplikasi, update otomatis, katalog offline, dan admin dashboard.
 
@@ -15,7 +15,7 @@ stbstore/
 │     ├─ catalog_private.pem  # rahasia server (ignore git)
 │     └─ catalog_public.pem   # publik, ditanam di client
 └─ android/
-   ├─ app/               # client STB Store (Kotlin)
+   ├─ app/               # client GTC*APP*STORE (Kotlin)
    │  └─ src/main/assets/catalog_public.pem
    └─ stbinfo/           # app asli contoh: Info STB
 ```
@@ -98,7 +98,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Penanda pembaruan hanya menghitung aplikasi yang **benar-benar terpasang** dan versi katalognya lebih baru. Aplikasi yang belum dipasang tidak lagi ikut terhitung sebagai "pembaruan".
 - Bila ada pembaruan, jumlahnya tampil di bar atas, sidebar **Pembaruan (n)**, dan chip **PEMBARUAN (n)**. Warna berubah jingga. Bila tidak ada: "Semua terbaru · 59 di katalog".
 - Tombol update otomatis kini benar-benar dihormati; auto-install hanya menyentuh aplikasi yang sudah terpasang.
-- Aplikasi yang memunculkan prompt update dari dalam aplikasinya tetap tidak bisa dikenali STB Store jika package-nya belum ada di katalog. Import APK-nya lewat `import_flashdisk.py` agar masuk katalog dan bisa di-update dari toko.
+- Aplikasi yang memunculkan prompt update dari dalam aplikasinya tetap tidak bisa dikenali GTC*APP*STORE jika package-nya belum ada di katalog. Import APK-nya lewat `import_flashdisk.py` agar masuk katalog dan bisa di-update dari toko.
 - Server menyimpan **siaran update** di tabel `update_alerts`. Setiap upload versi baru otomatis membuat alert. Admin juga bisa menambah alert manual lewat `POST /api/update-alerts` dengan header `x-admin-token`.
 - Client mem polling `GET /api/update-alerts?since=<timestamp>` tiap menit (alarm + saat toko dibuka). Alert hanya ditampilkan jika `version_code` alert lebih baru dari versi yang terpasang di perangkat itu.
 - Alert tampil sebagai dialog "Pembaruan tersedia", notifikasi Android (dengan izin `POST_NOTIFICATIONS`), dan penanda **Pembaruan (n)** di sidebar. Alarm dijadwalkan ulang saat boot.
@@ -124,14 +124,14 @@ Folder: `/home/gtcher/stbstore/apk/`
 7. Download APK di-cache; kalau checksum SHA-256 cocok, langsung pakai lagi tanpa unduh ulang.
 8. Install lewat `PackageInstaller`; hasil install disiarkan ke UI lewat broadcast.
 9. Update otomatis jalan saat aplikasi dibuka, bisa dimatikan lewat menu.
-10. Tombol **Menu** berisi 19 menu: Beranda, Kategori, Semua aplikasi, Aplikasi Saya, Cari aplikasi, Status aplikasi, Pembaruan, Riwayat update, Perangkat Anda, Login dan masa aktif, Update otomatis, Unduh/Pasang banyak, Pasang APK lokal, Hubungkan katalog, Segarkan katalog, Hapus unduhan, Update STB Store, Bantuan dan pengaduan, Tentang.
+10. Tombol **Menu** berisi 20 menu: Beranda, Kategori, Semua aplikasi, Aplikasi Saya, Cari aplikasi, Status aplikasi, Pembaruan, Riwayat update, Perangkat Anda, Login dan masa aktif, Update otomatis, Unduh/Pasang banyak, Pasang APK lokal, Izin pasang APK, Hubungkan katalog, Segarkan katalog, Hapus unduhan, Update GTC*APP*STORE, Bantuan dan pengaduan, Tentang.
 
 ### Build ulang
 
 Mesin ini tidak punya Android SDK, jadi build lewat GitHub Actions:
 
 1. Buka repo `gtcherheri-ops/stb-store-v2` → tab **Actions**.
-2. Pilih **Build STB Store APK** → **Run workflow**, isi `store_url` (mis. `http://192.168.0.101:3000`).
+2. Pilih **Build STB Store APK** → **Run workflow**, isi `store_url` (mis. `http://192.168.0.101:3000`). Nama workflow boleh tetap, brand aplikasinya `GTC*APP*STORE`.
 3. Download artifact **`stb-store-apks`** — berisi `app-debug.apk` (client) dan `stbinfo-debug.apk`.
 
 Workflow: `.github/workflows/build-apk.yml`. Alamat server disuntikkan lewat `STORE_URL` → `BuildConfig`. Publik-key katalog sudah ikut di asset, jadi tidak perlu secret di GitHub.

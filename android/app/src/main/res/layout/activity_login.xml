@@ -44,7 +44,7 @@
           <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="STB STORE"
+            android:text="GTC*APP*STORE"
             android:textColor="#F5F7FF"
             android:textSize="34sp"
             android:textStyle="bold" />
@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="TV BOX EDITION  ·  v4.6"
+            android:text="TV BOX EDITION  ·  v4.7"
             android:textColor="#4FD1FF"
             android:textSize="14sp" />
         </LinearLayout>

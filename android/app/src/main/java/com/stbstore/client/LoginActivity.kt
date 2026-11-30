@@ -50,7 +50,7 @@ class LoginActivity : Activity() {
 
   private fun showAdminDialog() {
     Thread {
-      var contact = "Hubungi admin/reseller STB Store Anda."
+      var contact = "Hubungi admin/reseller GTC*APP*STORE Anda."
       try {
         val config = JSONObject(Api.get("/api/config").first)
         contact = config.optString("adminContact").ifBlank { contact }

@@ -98,7 +98,7 @@ object UpdateAlerts {
         "Pembaruan aplikasi",
         NotificationManager.IMPORTANCE_DEFAULT,
       )
-      channel.description = "Siaran update aplikasi dari STB Store"
+      channel.description = "Siaran update aplikasi dari GTC*APP*STORE"
       manager.createNotificationChannel(channel)
     }
 

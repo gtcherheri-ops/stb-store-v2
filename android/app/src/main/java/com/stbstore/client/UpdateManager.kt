@@ -92,8 +92,8 @@ object UpdateManager {
                 "Buka Setelan → Keamanan/Privasi → aktifkan Sumber tidak dikenal, " +
                 "lalu tekan PASANG/UPDATE lagi."
             } else {
-              "STB Store belum diizinkan memasang aplikasi tidak dikenal. " +
-                "Pilih Setelan, aktifkan izin untuk STB Store, lalu tekan PASANG/UPDATE lagi."
+              "GTC*APP*STORE belum diizinkan memasang aplikasi tidak dikenal. " +
+                "Pilih Setelan, aktifkan izin untuk GTC*APP*STORE, lalu tekan PASANG/UPDATE lagi."
             },
           )
           .setPositiveButton("Buka Setelan") { _, _ ->

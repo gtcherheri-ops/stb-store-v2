@@ -472,13 +472,13 @@ class MainActivity : Activity() {
       "Hubungkan katalog",
       "Segarkan katalog",
       "Hapus unduhan",
-      "Update STB Store",
+      "Update GTC*APP*STORE",
       "Bantuan dan pengaduan",
       "Tentang",
     )
 
     AlertDialog.Builder(this)
-      .setTitle("Menu STB Store")
+      .setTitle("Menu GTC*APP*STORE")
       .setItems(items) { _, which -> handleMenu(items[which]) }
       .show()
   }
@@ -518,7 +518,7 @@ class MainActivity : Activity() {
       label == "Hubungkan katalog" -> catalogDialog()
       label == "Segarkan katalog" -> loadCatalog(allowAutoUpdate = true)
       label == "Hapus unduhan" -> clearDownloads()
-      label == "Update STB Store" -> selfUpdateDialog()
+      label == "Update GTC*APP*STORE" -> selfUpdateDialog()
       label == "Bantuan dan pengaduan" -> helpDialog()
       label == "Tentang" -> aboutDialog()
     }
@@ -591,7 +591,7 @@ class MainActivity : Activity() {
       append("Versi terpasang: $installedName ($installed)")
       append("\nKatalog: ")
       if (candidate?.latest == null) {
-        append("belum ada entri STB Store. Daftarkan app dengan package $packageName di admin.")
+        append("belum ada entri GTC*APP*STORE. Daftarkan app dengan package $packageName di admin.")
       } else {
         append("${candidate.latest.version} (${candidate.latest.versionCode})")
         if (candidate.latest.versionCode > installed) append("\nAda pembaruan.")
@@ -600,7 +600,7 @@ class MainActivity : Activity() {
     }
 
     val builder = AlertDialog.Builder(this)
-      .setTitle("Update STB Store")
+      .setTitle("Update GTC*APP*STORE")
       .setMessage(text)
       .setNegativeButton("Tutup", null)
     if (candidate?.latest != null && candidate.latest.versionCode > installed) {
@@ -684,7 +684,7 @@ class MainActivity : Activity() {
         } else if (sources == 0) {
           "Sumber tidak dikenal masih nonaktif. Buka Setelan → Keamanan/Privasi → aktifkan Sumber tidak dikenal (Unknown sources)."
         } else {
-          "Aktifkan izin Memasang aplikasi tidak dikenal untuk STB Store agar tombol PASANG/UPDATE bisa memasang APK."
+          "Aktifkan izin Memasang aplikasi tidak dikenal untuk GTC*APP*STORE agar tombol PASANG/UPDATE bisa memasang APK."
         },
       )
       .setPositiveButton("Buka Setelan") { _, _ ->
@@ -753,7 +753,7 @@ class MainActivity : Activity() {
 
   private fun helpDialog() {
     Thread {
-      var contact = "Hubungi admin/reseller STB Store Anda."
+      var contact = "Hubungi admin/reseller GTC*APP*STORE Anda."
       try {
         val config = JSONObject(Api.get("/api/config").first)
         contact = config.optString("adminContact").ifBlank { contact }
@@ -776,7 +776,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 4.6\n" +
+        "GTC*APP*STORE 4.7\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

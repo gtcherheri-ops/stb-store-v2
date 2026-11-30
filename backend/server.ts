@@ -106,8 +106,8 @@ try {
 }
 
 for (const [key, value] of Object.entries({
-  storeName: "STB Store",
-  adminContact: "Hubungi admin/reseller STB Store Anda.",
+  storeName: "GTC*APP*STORE",
+  adminContact: "Hubungi admin/reseller GTC*APP*STORE Anda.",
   adminTelegram: "",
 })) {
   db.query("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)").run(key, value)
@@ -647,6 +647,6 @@ Bun.serve({
   },
 })
 
-console.log(`STB Store backend jalan di http://localhost:${PORT}`)
+console.log(`GTC*APP*STORE backend jalan di http://localhost:${PORT}`)
 console.log(`Admin UI: http://localhost:${PORT}/admin (token: ${ADMIN_TOKEN})`)
 console.log(`Katalog ditandatangani RSA; publik-key: ${PUBLIC_KEY_PATH}`)
