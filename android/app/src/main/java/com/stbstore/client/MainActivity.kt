@@ -1,5 +1,6 @@
 package com.stbstore.client
 
+import android.animation.AnimatorInflater
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
@@ -344,6 +345,11 @@ class MainActivity : Activity() {
       button.id = View.generateViewId()
       button.text = name
       button.textSize = 12f
+      button.setBackgroundResource(R.drawable.category_pill)
+      button.elevation = 3f
+      button.stateListAnimator = AnimatorInflater.loadStateListAnimator(this, R.animator.zoom_focus)
+      button.setTextColor(Color.rgb(245, 247, 255))
+      button.setShadowLayer(3f, 0f, 2f, Color.argb(153, 0, 0, 0))
       button.setPadding(10, 4, 10, 4)
       button.minHeight = 0
       button.isFocusable = true
@@ -398,6 +404,18 @@ class MainActivity : Activity() {
         allApps.filter { it.category == category }
       }
       else -> allApps
+    }
+
+    for (i in 0 until categories.childCount) {
+      val button = categories.getChildAt(i) as? Button ?: continue
+      val label = button.text.toString()
+      button.isSelected = when {
+        mode == "all" -> label == "Semua"
+        mode == "installed" -> label == "Terpasang"
+        mode == "update" -> label.startsWith("Pembaruan")
+        mode.startsWith("category:") -> label == mode.removePrefix("category:")
+        else -> false
+      }
     }
 
     val query = search.text.toString().trim()
@@ -824,7 +842,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 5.4\n" +
+        "GTC*APP*STORE 5.5\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
