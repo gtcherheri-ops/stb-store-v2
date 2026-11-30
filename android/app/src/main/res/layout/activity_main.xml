@@ -159,7 +159,7 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="STB Store 3.9"
+      android:text="STB Store 4.0"
       android:textColor="#6C7AA3"
       android:textSize="12sp" />
   </LinearLayout>
