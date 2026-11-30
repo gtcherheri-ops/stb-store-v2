@@ -68,7 +68,7 @@ class AppAdapter(
       background.cornerRadius = radius
       icon.background = background
 
-      val realIcon = AppIconLoader.load(view.context, app)
+      val realIcon = AppIconLoader.load(itemView.context, app)
       if (realIcon == null) {
         iconImage.visibility = View.GONE
         icon.visibility = View.VISIBLE
