@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -502,6 +503,8 @@ class MainActivity : Activity() {
       "Pembaruan",
       "Riwayat update",
       "Perangkat Anda",
+      "Panduan aktifkan ADB",
+      "Opsi pengembang / ADB",
       "Login dan masa aktif",
       "Update otomatis: ${if (autoUpdateEnabled()) "Aktif" else "Nonaktif"} (ketuk untuk $toggle)",
       "Unduh / Pasang banyak",
@@ -543,6 +546,9 @@ class MainActivity : Activity() {
         selectNav(R.id.navDevice)
         deviceDialog()
       }
+      label == "Panduan aktifkan ADB" -> adbGuideDialog()
+      label == "Opsi pengembang / ADB" ->
+        openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, "Opsi pengembang")
       label == "Login dan masa aktif" -> loginDialog()
       label.startsWith("Update otomatis") -> {
         val next = !autoUpdateEnabled()
@@ -653,6 +659,37 @@ class MainActivity : Activity() {
       builder.setPositiveButton("Segarkan") { _, _ -> loadCatalog(allowAutoUpdate = true) }
     }
     builder.show()
+  }
+
+  private fun openSettings(action: String, fallbackLabel: String) {
+    try {
+      startActivity(Intent(action))
+    } catch (_: Exception) {
+      try {
+        startActivity(Intent(Settings.ACTION_SETTINGS))
+      } catch (_: Exception) {
+        Toast.makeText(this, "Tidak bisa membuka $fallbackLabel", Toast.LENGTH_LONG).show()
+      }
+    }
+  }
+
+  private fun adbGuideDialog() {
+    val text = "1. Buka Info perangkat → tap 'Build number' 7x sampai developer aktif.\n" +
+      "2. Buka Opsi pengembang → aktifkan 'USB debugging'.\n" +
+      "3. Aktifkan 'ADB over network' / 'Network ADB', port 5555.\n" +
+      "4. Pastikan STB dan server satu WiFi.\n" +
+      "5. Setelah aktif, beri tahu admin supaya bisa dicek."
+    AlertDialog.Builder(this)
+      .setTitle("Aktifkan ADB network")
+      .setMessage(text)
+      .setNegativeButton("Info perangkat") {
+        _, _ -> openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS, "Info perangkat")
+      }
+      .setNeutralButton("Opsi dev") {
+        _, _ -> openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, "Opsi pengembang")
+      }
+      .setPositiveButton("OK", null)
+      .show()
   }
 
   private fun localIp(): String {
@@ -842,7 +879,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 5.6\n" +
+        "GTC*APP*STORE 5.7\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
