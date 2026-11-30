@@ -26,11 +26,15 @@ import androidx.recyclerview.widget.RecyclerView
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.ceil
 
 class MainActivity : Activity() {
   private lateinit var status: TextView
   private lateinit var updateInfo: TextView
+  private lateinit var headerClock: TextView
   private lateinit var search: EditText
   private lateinit var categories: LinearLayout
   private lateinit var adapter: AppAdapter
@@ -44,6 +48,15 @@ class MainActivity : Activity() {
     override fun run() {
       checkAccess(silent = true)
       handler.postDelayed(this, 60_000)
+    }
+  }
+  private val clockFormat = SimpleDateFormat("HH:mm", Locale("id", "ID"))
+  private val dateFormat = SimpleDateFormat("EEE, dd MMM yyyy", Locale("id", "ID"))
+  private val clockRunnable = object : Runnable {
+    override fun run() {
+      val now = Date(System.currentTimeMillis())
+      headerClock.text = "${clockFormat.format(now)}  ·  ${dateFormat.format(now)}"
+      handler.postDelayed(this, 15_000)
     }
   }
   private val installReceiver = object : BroadcastReceiver() {
@@ -62,6 +75,7 @@ class MainActivity : Activity() {
 
     status = findViewById(R.id.status)
     updateInfo = findViewById(R.id.updateInfo)
+    headerClock = findViewById(R.id.headerClock)
     search = findViewById(R.id.search)
     categories = findViewById(R.id.categories)
 
@@ -170,6 +184,8 @@ class MainActivity : Activity() {
     checkAccess(silent = false)
     handler.removeCallbacks(statusRunnable)
     handler.postDelayed(statusRunnable, 60_000)
+    handler.removeCallbacks(clockRunnable)
+    handler.post(clockRunnable)
   }
 
   override fun onPause() {
@@ -178,6 +194,7 @@ class MainActivity : Activity() {
     } catch (_: Exception) {
     }
     handler.removeCallbacks(statusRunnable)
+    handler.removeCallbacks(clockRunnable)
     super.onPause()
   }
 
@@ -776,7 +793,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 5.0\n" +
+        "GTC*APP*STORE 5.1\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
