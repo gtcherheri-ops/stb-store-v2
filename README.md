@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v3.8 (siaran update ke semua client) | `f9099b5812836ee39322944c5142b4e28e5770e580973441a1426c22891b3c2c` |
+| `client-debug.apk` | Client STB Store v4.1 (BUKA + UPDATE bersampingan) | `f2ae1fcc1d2526612fea49f963e5a7d0ad4257bace50b054068ddc5e63192fb3` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -101,6 +101,8 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Client mem polling `GET /api/update-alerts?since=<timestamp>` tiap menit (alarm + saat toko dibuka). Alert hanya ditampilkan jika `version_code` alert lebih baru dari versi yang terpasang di perangkat itu.
 - Alert tampil sebagai dialog "Pembaruan tersedia", notifikasi Android (dengan izin `POST_NOTIFICATIONS`), dan penanda **Pembaruan (n)** di sidebar. Alarm dijadwalkan ulang saat boot.
 - Contoh kasus: Dopamine TV meminta v1.0.9 (build 13) saat terpasang build 12. APK diambil dari endpoint update resminya, dimasukkan ke katalog, dan alertnya tersebar ke semua client.
+- Kartu aplikasi menampilkan tombol **BUKA/PASANG** dan, khusus saat ada versi baru, tombol **UPDATE** di sampingnya. Keduanya bisa dipilih dengan remote; **BUKA** tetap membuka aplikasi, **UPDATE** memasang versi terbaru.
+- Pasang APK manual lewat remote: tekan **MENU** → **Pasang APK lokal** → **Pilih file** → arah ke flashdisk/Download → pilih `.apk`. Tombol ini memakai file picker Android (`ACTION_OPEN_DOCUMENT`).
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
