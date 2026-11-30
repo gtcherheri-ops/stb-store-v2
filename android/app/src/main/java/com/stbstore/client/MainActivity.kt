@@ -2,6 +2,7 @@ package com.stbstore.client
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Color
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -262,20 +263,29 @@ class MainActivity : Activity() {
       runOnUiThread {
         buildCategories()
         filter()
-        updateInfo.text = if (offline) {
-          "Katalog tersimpan · $note · ${apps.size} aplikasi"
-        } else {
-          "Pembaruan: ${updatable().size} aplikasi · ${apps.size} di katalog"
+        refreshUpdateIndicators()
+        val updates = updatable().size
+        updateInfo.text = when {
+          offline && updates > 0 ->
+            "Tersimpan · $updates pembaruan · ${apps.size} aplikasi"
+          offline -> "Tersimpan · $note · ${apps.size} aplikasi"
+          updates > 0 -> "Ada $updates pembaruan · PEMBARUAN"
+          else -> "Semua terbaru · ${apps.size} di katalog"
         }
         status.text = if (offline) "Mode offline · ${baseStatus()}" else baseStatus()
+        if (!offline && updates > 0 && allowAutoUpdate && !autoUpdateEnabled()) {
+          Toast.makeText(this, "Ada $updates pembaruan di katalog", Toast.LENGTH_LONG).show()
+        }
       }
-      if (!offline && allowAutoUpdate) autoUpdate(apps)
+      if (!offline && allowAutoUpdate && autoUpdateEnabled()) autoUpdate(apps)
     }.start()
   }
 
   private fun buildCategories() {
     categories.removeAllViews()
-    val names = mutableListOf("Semua", "Terpasang", "Pembaruan")
+    val updateCount = updatable().size
+    val updateLabel = if (updateCount > 0) "Pembaruan ($updateCount)" else "Pembaruan"
+    val names = mutableListOf("Semua", "Terpasang", updateLabel)
     names.addAll(
       allApps.map { it.category }.filter { it.isNotBlank() }.distinct().sorted(),
     )
@@ -298,8 +308,7 @@ class MainActivity : Activity() {
         mode = when (name) {
           "Semua" -> "all"
           "Terpasang" -> "installed"
-          "Pembaruan" -> "update"
-          else -> "category:$name"
+          else -> if (name.startsWith("Pembaruan")) "update" else "category:$name"
         }
         selectNav(if (mode == "all") R.id.navHome else if (mode == "installed") R.id.navInstalled else R.id.navUpdate)
         filter()
@@ -313,8 +322,24 @@ class MainActivity : Activity() {
   }
 
   private fun updatable(): List<CatalogApp> = allApps.filter { app ->
+    val installed = UpdateManager.installedCode(this, app.packageName)
     val latest = app.latest?.versionCode ?: 0L
-    latest > UpdateManager.installedCode(this, app.packageName)
+    installed > 0L && latest > installed
+  }
+
+  private fun refreshUpdateIndicators() {
+    val count = updatable().size
+    findViewById<Button>(R.id.navUpdate).text =
+      if (count > 0) "Pembaruan ($count)" else "Pembaruan"
+    for (i in 0 until categories.childCount) {
+      val view = categories.getChildAt(i)
+      if (view is Button && view.text.toString().startsWith("Pembaruan")) {
+        view.text = if (count > 0) "Pembaruan ($count)" else "Pembaruan"
+      }
+    }
+    updateInfo.setTextColor(
+      if (count > 0) Color.rgb(255, 154, 61) else Color.rgb(91, 232, 139),
+    )
   }
 
   private fun filter() {
@@ -345,7 +370,8 @@ class MainActivity : Activity() {
     var updated = 0
     for (app in apps) {
       val latest = app.latest ?: continue
-      if (latest.versionCode > UpdateManager.installedCode(this, app.packageName)) {
+      val installed = UpdateManager.installedCode(this, app.packageName)
+      if (installed > 0L && latest.versionCode > installed) {
         if (UpdateManager.install(this, app, latest).startsWith("Menginstal")) updated++
       }
     }
@@ -676,7 +702,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.5\n" +
+        "STB Store 3.6\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
