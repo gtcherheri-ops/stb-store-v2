@@ -4,16 +4,20 @@
     <set>
       <objectAnimator
         android:propertyName="scaleX"
-        android:valueTo="1.035"
-        android:duration="120" />
+        android:valueTo="1.045"
+        android:duration="140" />
       <objectAnimator
         android:propertyName="scaleY"
-        android:valueTo="1.035"
-        android:duration="120" />
+        android:valueTo="1.045"
+        android:duration="140" />
       <objectAnimator
         android:propertyName="elevation"
-        android:valueTo="10dp"
-        android:duration="120" />
+        android:valueTo="12dp"
+        android:duration="140" />
+      <objectAnimator
+        android:propertyName="translationZ"
+        android:valueTo="4dp"
+        android:duration="140" />
     </set>
   </item>
   <item>
@@ -21,15 +25,19 @@
       <objectAnimator
         android:propertyName="scaleX"
         android:valueTo="1.0"
-        android:duration="120" />
+        android:duration="140" />
       <objectAnimator
         android:propertyName="scaleY"
         android:valueTo="1.0"
-        android:duration="120" />
+        android:duration="140" />
       <objectAnimator
         android:propertyName="elevation"
         android:valueTo="2dp"
-        android:duration="120" />
+        android:duration="140" />
+      <objectAnimator
+        android:propertyName="translationZ"
+        android:valueTo="0dp"
+        android:duration="140" />
     </set>
   </item>
 </selector>

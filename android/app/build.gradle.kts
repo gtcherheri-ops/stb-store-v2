@@ -25,8 +25,8 @@ android {
     applicationId = "com.stbstore.client"
     minSdk = 24
     targetSdk = 35
-    versionCode = 31
-    versionName = "5.5"
+    versionCode = 32
+    versionName = "5.6"
     buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
   }
 

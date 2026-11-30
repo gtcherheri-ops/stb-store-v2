@@ -16,6 +16,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:background="@drawable/card_panel"
+      android:elevation="8dp"
       android:orientation="vertical"
       android:padding="40dp">
 
@@ -30,7 +31,7 @@
           android:layout_height="72dp"
           android:contentDescription="Logo GTC*APP*STORE"
           android:scaleType="fitCenter"
-          android:elevation="4dp" android:src="@drawable/ic_launcher" />
+          android:elevation="6dp" android:translationZ="2dp" android:src="@drawable/ic_launcher" />
 
         <LinearLayout
           android:layout_width="wrap_content"
@@ -50,7 +51,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="TV BOX EDITION  ·  v5.5"
+            android:text="TV BOX EDITION  ·  v5.6"
             android:textColor="#4FD1FF"
             android:textSize="14sp" />
         </LinearLayout>

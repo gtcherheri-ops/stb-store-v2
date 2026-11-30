@@ -23,7 +23,7 @@
         android:layout_height="52dp"
         android:contentDescription="Logo GTC*APP*STORE"
         android:scaleType="fitCenter"
-        android:elevation="4dp" android:src="@drawable/ic_launcher" />
+        android:elevation="6dp" android:translationZ="2dp" android:src="@drawable/ic_launcher" />
 
       <LinearLayout
         android:layout_width="wrap_content"
@@ -156,7 +156,7 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="GTC*APP*STORE 5.5"
+      android:text="GTC*APP*STORE 5.6"
       android:textColor="#6C7AA3"
       android:textSize="12sp" />
   </LinearLayout>
@@ -203,6 +203,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/pill"
+        android:elevation="2dp"
         android:maxWidth="300dp"
         android:maxLines="1"
         android:ellipsize="end"
@@ -232,6 +233,7 @@
       android:layout_height="wrap_content"
       android:layout_marginTop="4dp"
       android:background="@drawable/input_field"
+      android:elevation="3dp"
       android:hint="Cari aplikasi..."
       android:minHeight="32dp"
       android:singleLine="true"
