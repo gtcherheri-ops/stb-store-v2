@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v3.5 (header minimum) | `c2f8c47845ddc3730b74fec45cefa2c65746213ae3896312b8c277c99e23af01` |
+| `client-debug.apk` | Client STB Store v3.6 (deteksi update nyata) | `4d12e29e4e7b126690362e004c5230c528feaec2c660d80b1d8ad26803a24536` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -93,6 +93,10 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Fokus D-pad membesar halus (`stateListAnimator`) dan sidebar menyala saat dipilih.
 - Urutan fokus remote: sidebar → MENU → kolom cari → kategori → kartu → tombol aksi. Sebelumnya fokus berhenti di sidebar, jadi tombol kartu tidak bisa dipilih.
 - Bar atas dipangkas bertahap: subtitle dihapus, judul 20sp, status satu baris 11sp, tombol Menu 32dp, padding konten 14dp, chip kategori 12sp. Grid aplikasi sekarang mulai lebih tinggi dengan area lebih luas.
+- Penanda pembaruan hanya menghitung aplikasi yang **benar-benar terpasang** dan versi katalognya lebih baru. Aplikasi yang belum dipasang tidak lagi ikut terhitung sebagai "pembaruan".
+- Bila ada pembaruan, jumlahnya tampil di bar atas, sidebar **Pembaruan (n)**, dan chip **PEMBARUAN (n)**. Warna berubah jingga. Bila tidak ada: "Semua terbaru · 59 di katalog".
+- Tombol update otomatis kini benar-benar dihormati; auto-install hanya menyentuh aplikasi yang sudah terpasang.
+- Aplikasi yang memunculkan prompt update dari dalam aplikasinya tetap tidak bisa dikenali STB Store jika package-nya belum ada di katalog. Import APK-nya lewat `import_flashdisk.py` agar masuk katalog dan bisa di-update dari toko.
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
