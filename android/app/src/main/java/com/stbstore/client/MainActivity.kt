@@ -718,9 +718,23 @@ class MainActivity : Activity() {
     }
   }
 
+  private fun cpuHardware(): String = try {
+    File("/proc/cpuinfo").readLines()
+      .firstOrNull { it.startsWith("Hardware", ignoreCase = true) }
+      ?.substringAfter(":")
+      ?.trim()
+      ?.takeIf { it.isNotBlank() } ?: Build.HARDWARE
+  } catch (_: Exception) {
+    Build.HARDWARE
+  }
+
   private fun deviceDialog() {
     val text = "Perangkat: ${Build.MODEL}\n" +
       "Merek: ${Build.BRAND}\n" +
+      "Chipset: ${cpuHardware()}\n" +
+      "Board: ${Build.BOARD}\n" +
+      "Hardware: ${Build.HARDWARE}\n" +
+      "Bootloader: ${Build.BOOTLOADER.ifBlank { "-" }}\n" +
       "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
       "IP STB: ${localIp()}\n" +
       "Alamat toko: ${BuildConfig.STORE_URL}\n" +
@@ -879,7 +893,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 5.7\n" +
+        "GTC*APP*STORE 5.8\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
