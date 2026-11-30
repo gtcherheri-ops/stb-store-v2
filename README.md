@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client GTC*APP*STORE v4.9 (logo launcher senada banner) | `cab6857add1f646053fbefb7a0a7f26370f85d76612c7418b122b402d6d4f9f8` |
+| `client-debug.apk` | Client GTC*APP*STORE v5.0 (logo banner di header/login) | `c28722e6da20ff24b5d6508ee7b64f5c964fbe25729c28df57f264edfda963b7` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -109,7 +109,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Endpoint admin terkait: `PATCH /api/apps/:id/versions/:code` dengan `{ "published": true|false }`, `DELETE /api/apps/:id/versions/:code`, dan `DELETE /api/apps/:id`. Semua memakai header `x-admin-token`.
 - Bar atas client dipangkas: judul dan info pembaruan digabung dalam satu baris, kolom cari dan chip kategori dipadatkan agar grid aplikasi lebih luas.
 - Ikon kartu aplikasi memakai ikon asli: `PackageManager.getApplicationIcon()` untuk app terpasang, atau `getPackageArchiveInfo()` dari APK yang tersimpan di cache client. Jika keduanya tidak ada, ditampilkan huruf awal dengan gradasi warna.
-- Brand aplikasi: `GTC*APP*STORE`. Banner Leanback (`drawable-nodpi/banner.png`, 320x180) dan ikon launcher (`drawable-nodpi/ic_launcher.png`, 512x512) memakai gradien navy-ungu dengan aksen cyan/orange; ikon launcher menampilkan `GTC` besar dan `*APP*STORE` di bawahnya, senada dengan banner. Nama di katalog dan pengaturan admin ikut diganti; package/id tetap `com.stbstore.client` / `stbstore-client` agar update tidak putus.
+- Brand aplikasi: `GTC*APP*STORE`. Banner Leanback (`drawable-nodpi/banner.png`, 320x180) dan ikon launcher (`drawable-nodpi/ic_launcher.png`, 512x512) memakai gradien navy-ungu dengan aksen cyan/orange; ikon launcher menampilkan `GTC` besar dan `*APP*STORE` di bawahnya, senada dengan banner. Logo yang sama juga dipakai di header sidebar dan layar login (menggantikan huruf `S` lama). Nama di katalog dan pengaturan admin ikut diganti; package/id tetap `com.stbstore.client` / `stbstore-client` agar update tidak putus.
 - Pemulihan katalog: jika app/versi terhapus, data bisa diambil kembali dari snapshot WAL SQLite (`backend/store.db-wal`) dan APK-nya dari cache client di `/data/user/0/com.stbstore.client/files/`. CRC/SHA-256 tiap APK diverifikasi sebelum disalin ke `backend/storage/<app_id>/`.
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
