@@ -69,6 +69,7 @@ class MainActivity : Activity() {
       installedCode = { UpdateManager.installedCode(this, it) },
       onClick = { showDetail(it) },
       onAction = { primaryAction(it) },
+      onUpdate = { installUpdate(it) },
     )
 
     findViewById<RecyclerView>(R.id.recycler).apply {
@@ -133,17 +134,31 @@ class MainActivity : Activity() {
   }
 
   private fun primaryAction(app: CatalogApp) {
-    val installed = UpdateManager.installedCode(this, app.packageName)
-    val latest = app.latest
-    when {
-      installed > 0L && (latest == null || installed >= latest.versionCode) ->
-        UpdateManager.open(this, app.packageName)
-      latest != null -> Thread {
-        val result = UpdateManager.install(this, app, latest)
-        runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
-      }.start()
-      else -> showDetail(app)
+    if (UpdateManager.installedCode(this, app.packageName) > 0L) {
+      UpdateManager.open(this, app.packageName)
+      return
     }
+    val latest = app.latest
+    if (latest == null) {
+      showDetail(app)
+      return
+    }
+    Thread {
+      val result = UpdateManager.install(this, app, latest)
+      runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+    }.start()
+  }
+
+  private fun installUpdate(app: CatalogApp) {
+    val latest = app.latest
+    if (latest == null) {
+      showDetail(app)
+      return
+    }
+    Thread {
+      val result = UpdateManager.install(this, app, latest)
+      runOnUiThread { Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+    }.start()
   }
 
   override fun onResume() {
@@ -725,7 +740,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 3.8\n" +
+        "STB Store 3.9\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

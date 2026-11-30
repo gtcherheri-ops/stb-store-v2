@@ -13,6 +13,7 @@ class AppAdapter(
   private val installedCode: (String) -> Long,
   private val onClick: (CatalogApp) -> Unit,
   private val onAction: (CatalogApp) -> Unit,
+  private val onUpdate: (CatalogApp) -> Unit,
 ) : RecyclerView.Adapter<AppAdapter.ViewHolder>() {
   private val items = mutableListOf<CatalogApp>()
 
@@ -37,6 +38,7 @@ class AppAdapter(
     private val description: TextView = view.findViewById(R.id.description)
     private val state: TextView = view.findViewById(R.id.state)
     private val action: Button = view.findViewById(R.id.action)
+    private val updateAction: Button = view.findViewById(R.id.updateAction)
     private val radius = 16f * view.resources.displayMetrics.density
 
     init {
@@ -47,6 +49,10 @@ class AppAdapter(
       action.setOnClickListener {
         val position = bindingAdapterPosition
         if (position != RecyclerView.NO_POSITION) onAction(items[position])
+      }
+      updateAction.setOnClickListener {
+        val position = bindingAdapterPosition
+        if (position != RecyclerView.NO_POSITION) onUpdate(items[position])
       }
     }
 
@@ -66,20 +72,30 @@ class AppAdapter(
         installed == 0L && latest > 0L -> {
           setState("Tersedia · ${app.latest?.version}", CYAN)
           action.text = "PASANG"
+          showUpdate(false)
         }
         installed > 0L && latest > installed -> {
           setState("Update tersedia · ${app.latest?.version}", ORANGE)
-          action.text = "UPDATE"
+          action.text = "BUKA"
+          showUpdate(true)
         }
         installed > 0L -> {
           setState("Terpasang · v$installed", GREEN)
           action.text = "BUKA"
+          showUpdate(false)
         }
         else -> {
           setState("Belum ada versi", MUTED)
           action.text = "DETAIL"
+          showUpdate(false)
         }
       }
+    }
+
+    private fun showUpdate(visible: Boolean) {
+      updateAction.visibility = if (visible) View.VISIBLE else View.GONE
+      action.nextFocusRightId = if (visible) updateAction.id else View.NO_ID
+      updateAction.nextFocusLeftId = action.id
     }
 
     private fun setState(text: String, color: Int) {
