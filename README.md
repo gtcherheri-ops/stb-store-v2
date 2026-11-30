@@ -111,7 +111,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client GTC*APP*STORE v5.6 (poles 3D lanjutan) | `52de50fefbefc8eb27b05e68e7ea7b06ccc738e9452cbe2b4f4bc9196a2b4412` |
+| `client-debug.apk` | Client GTC*APP*STORE v5.7 (panduan ADB network) | `56e6f662684f7fb9c7a91845f43bde66588ea9da40e09c86c1050eb8882bd010` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -144,6 +144,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Endpoint admin terkait: `PATCH /api/apps/:id/versions/:code` dengan `{ "published": true|false }`, `DELETE /api/apps/:id/versions/:code`, dan `DELETE /api/apps/:id`. Semua memakai header `x-admin-token`.
 - Bar atas client dipangkas: judul dan info pembaruan digabung dalam satu baris, kolom cari dan chip kategori dipadatkan agar grid aplikasi lebih luas. Teks judul di atas kolom cari kini menampilkan jam dan tanggal hidup (`HH:mm · Sen, 30 Nov 2026`) yang diperbarui tiap 15 detik; brand tetap tampil di sidebar.
 - Efek 3D ringan: kartu dan tombol memakai layer-list gradasi + bayangan bawah, teks memakai shadow layer, ikon/logo diberi `elevation`, dan animator fokus menaikkan `elevation` 2dp → 12dp + `translationZ` 0dp → 4dp saat tombol diketuk remote. Chip kategori memakai `category_pill.xml` dengan state fokus orange dan state aktif cyan (`SEMUA` tampil selected di awal). Polehan lanjutan: kolom cari punya glow fokus orange + highlight atas, status pill dan panel login memakai shadow layer, kartu app memakai `app_card_state.xml` (fokus orange, tekan cyan), serta logo sidebar/login diberi `translationZ`.
+- Menu **Panduan aktifkan ADB** membuka dialog langkah: tap Build number 7x → aktifkan USB debugging → aktifkan ADB over network port 5555. Tombol **Info perangkat** dan **Opsi dev** membuka `Settings.ACTION_DEVICE_INFO_SETTINGS` / `Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS` dengan fallback ke halaman Settings. Berguna saat STB Xstream tidak menampilkan menu ADB network; update v5.7 bisa diambil lewat server tanpa ADB.
 - Ikon kartu aplikasi memakai ikon asli: `PackageManager.getApplicationIcon()` untuk app terpasang, atau `getPackageArchiveInfo()` dari APK yang tersimpan di cache client. Jika keduanya tidak ada, ditampilkan huruf awal dengan gradasi warna.
 - Brand aplikasi: `GTC*APP*STORE`. Banner Leanback (`drawable-nodpi/banner.png`, 320x180) dan ikon launcher (`drawable-nodpi/ic_launcher.png`, 512x512) memakai gradien navy-ungu dengan aksen cyan/orange; ikon launcher menampilkan `GTC` besar dan `*APP*STORE` di bawahnya, senada dengan banner. Logo yang sama juga dipakai di header sidebar dan layar login (menggantikan huruf `S` lama). Nama di katalog dan pengaturan admin ikut diganti; package/id tetap `com.stbstore.client` / `stbstore-client` agar update tidak putus.
 - Pemulihan katalog: jika app/versi terhapus, data bisa diambil kembali dari snapshot WAL SQLite (`backend/store.db-wal`) dan APK-nya dari cache client di `/data/user/0/com.stbstore.client/files/`. CRC/SHA-256 tiap APK diverifikasi sebelum disalin ke `backend/storage/<app_id>/`.
