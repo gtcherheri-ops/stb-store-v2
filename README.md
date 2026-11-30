@@ -76,20 +76,22 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v4.3 (ikon aplikasi asli) | `0ecffbcc84983efab3f759bbbb93692dc3c444ffa74e043929dea115ab5da64a` |
+| `client-debug.apk` | Client STB Store v4.6 (installer sistem + panduan izin) | `1558635c552f4001fd5236ff7710f2570f74366f563df4444ad6fc00fe0051ed` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
 - ID perangkat: SHA-256 dari `ANDROID_ID + brand + model` (64 karakter)
 - Kunci tanda-tangan APK tetap: `android/debug.keystore`
 - Install lewat flashdisk atau ADB: `adb install -r apk/client-debug.apk`
+- Tombol **PASANG / UPDATE / BUKA** kini membuka installer sistem Android lewat `FileProvider`, bukan `PackageInstaller` langsung, agar dialog konfirmasi TV tampil normal.
+- Jika pemasangan ditolak, buka `MENU → Izin pasang APK` atau aktifkan **Sumber tidak dikenal / Unknown sources** di `Setelan → Keamanan/Privasi`. Setting global `install_non_market_apps=1` juga dipakai di B860H V5.
 - Di B860H V5, `NetworkInterface.getNetworkInterfaces()` mengembalikan `null`. Info STB v1.3 memakai `ConnectivityManager`, jadi IP tampil (`192.168.0.100`).
 
 ### Tampilan
 
 - Tema gelap ala Mi+ Store: gradient biru-ungu, panel melengkung, aksen oranye/cyan.
 - Sidebar kiri permanen: Beranda, Kategori, Aplikasi Saya, Pembaruan, Riwayat Update, Perangkat, Bantuan.
-- Kartu aplikasi berisi ikon huruf pertama dengan gradasi warna, status berwarna, dan tombol aksi cepat **PASANG / UPDATE / BUKA**.
+- Kartu aplikasi berisi ikon asli APK (fallback huruf awal dengan gradasi warna), status berwarna, dan tombol aksi cepat **PASANG / UPDATE / BUKA**.
 - Fokus D-pad membesar halus (`stateListAnimator`) dan sidebar menyala saat dipilih.
 - Urutan fokus remote: sidebar → MENU → kolom cari → kategori → kartu → tombol aksi. Sebelumnya fokus berhenti di sidebar, jadi tombol kartu tidak bisa dipilih.
 - Bar atas dipangkas bertahap: subtitle dihapus, judul 20sp, status satu baris 11sp, tombol Menu 32dp, padding konten 14dp, chip kategori 12sp. Grid aplikasi sekarang mulai lebih tinggi dengan area lebih luas.
