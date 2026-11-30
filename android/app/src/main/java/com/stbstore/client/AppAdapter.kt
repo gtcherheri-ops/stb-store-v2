@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
@@ -34,6 +35,7 @@ class AppAdapter(
 
   inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
     private val icon: TextView = view.findViewById(R.id.icon)
+    private val iconImage: ImageView = view.findViewById(R.id.iconImage)
     private val name: TextView = view.findViewById(R.id.name)
     private val description: TextView = view.findViewById(R.id.description)
     private val state: TextView = view.findViewById(R.id.state)
@@ -65,6 +67,16 @@ class AppAdapter(
       val background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
       background.cornerRadius = radius
       icon.background = background
+
+      val realIcon = AppIconLoader.load(view.context, app)
+      if (realIcon == null) {
+        iconImage.visibility = View.GONE
+        icon.visibility = View.VISIBLE
+      } else {
+        iconImage.setImageDrawable(realIcon)
+        iconImage.visibility = View.VISIBLE
+        icon.visibility = View.GONE
+      }
 
       val latest = app.latest?.versionCode ?: 0L
       val installed = installedCode(app.packageName)
