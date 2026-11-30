@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client GTC*APP*STORE v5.3 (Info STB digabung) | `8e98c11be5454e103d8c7dd30e7d6790be2722767b4906a366b34e0c45c1d414` |
+| `client-debug.apk` | Client GTC*APP*STORE v5.4 (efek 3D menu/teks/ikon) | `281ec73ca0704005eaa3dc04bf4d21f2ea8536dce7dc89fc582fa5d3c7046fbb` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -108,6 +108,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Kelola APK di server lewat admin: buka daftar app, klik nama app, lalu pada tabel versi pilih **Nonaktifkan** untuk menyembunyikan versi itu, **Aktifkan** untuk memakainya kembali, atau **Hapus APK** untuk menghapus file dan datanya. Client otomatis memakai versi **Aktif** dengan `version_code` tertinggi.
 - Endpoint admin terkait: `PATCH /api/apps/:id/versions/:code` dengan `{ "published": true|false }`, `DELETE /api/apps/:id/versions/:code`, dan `DELETE /api/apps/:id`. Semua memakai header `x-admin-token`.
 - Bar atas client dipangkas: judul dan info pembaruan digabung dalam satu baris, kolom cari dan chip kategori dipadatkan agar grid aplikasi lebih luas. Teks judul di atas kolom cari kini menampilkan jam dan tanggal hidup (`HH:mm · Sen, 30 Nov 2026`) yang diperbarui tiap 15 detik; brand tetap tampil di sidebar.
+- Efek 3D ringan: kartu dan tombol memakai layer-list gradasi + bayangan bawah, teks memakai shadow layer, ikon/logo diberi `elevation`, dan animator fokus menaikkan `elevation` 2dp → 10dp saat tombol diketuk remote.
 - Ikon kartu aplikasi memakai ikon asli: `PackageManager.getApplicationIcon()` untuk app terpasang, atau `getPackageArchiveInfo()` dari APK yang tersimpan di cache client. Jika keduanya tidak ada, ditampilkan huruf awal dengan gradasi warna.
 - Brand aplikasi: `GTC*APP*STORE`. Banner Leanback (`drawable-nodpi/banner.png`, 320x180) dan ikon launcher (`drawable-nodpi/ic_launcher.png`, 512x512) memakai gradien navy-ungu dengan aksen cyan/orange; ikon launcher menampilkan `GTC` besar dan `*APP*STORE` di bawahnya, senada dengan banner. Logo yang sama juga dipakai di header sidebar dan layar login (menggantikan huruf `S` lama). Nama di katalog dan pengaturan admin ikut diganti; package/id tetap `com.stbstore.client` / `stbstore-client` agar update tidak putus.
 - Pemulihan katalog: jika app/versi terhapus, data bisa diambil kembali dari snapshot WAL SQLite (`backend/store.db-wal`) dan APK-nya dari cache client di `/data/user/0/com.stbstore.client/files/`. CRC/SHA-256 tiap APK diverifikasi sebelum disalin ke `backend/storage/<app_id>/`.
