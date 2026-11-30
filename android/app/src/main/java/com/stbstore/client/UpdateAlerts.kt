@@ -88,7 +88,7 @@ object UpdateAlerts {
 
   fun notify(context: Context, alerts: List<Alert>) {
     if (alerts.isEmpty() || !canNotify(context)) return
-    val manager = context.getSystemService(Context.NotificationManager) as NotificationManager
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel = NotificationChannel(
         CHANNEL_ID,
