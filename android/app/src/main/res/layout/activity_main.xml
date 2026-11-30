@@ -159,7 +159,7 @@
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="STB Store 4.1"
+      android:text="STB Store 4.2"
       android:textColor="#6C7AA3"
       android:textSize="12sp" />
   </LinearLayout>
@@ -169,7 +169,7 @@
     android:layout_height="match_parent"
     android:layout_weight="1"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="10dp">
 
     <LinearLayout
       android:layout_width="match_parent"
@@ -188,8 +188,16 @@
           android:layout_height="wrap_content"
           android:text="STB STORE"
           android:textColor="#F5F7FF"
-          android:textSize="20sp"
+          android:textSize="16sp"
           android:textStyle="bold" />
+
+        <TextView
+          android:id="@+id/updateInfo"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Pembaruan: 0 aplikasi"
+          android:textColor="#A8B6D8"
+          android:textSize="10sp" />
       </LinearLayout>
 
       <TextView
@@ -197,55 +205,46 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/pill"
-        android:maxWidth="380dp"
+        android:maxWidth="300dp"
         android:maxLines="1"
         android:ellipsize="end"
-        android:padding="4dp"
+        android:padding="3dp"
         android:text="Memeriksa akses…"
         android:textColor="#4FD1FF"
-        android:textSize="11sp" />
+        android:textSize="10sp" />
 
       <Button
         android:id="@+id/menu"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="6dp"
         android:background="@drawable/button_small"
-        android:minHeight="32dp"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
+        android:minHeight="28dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:stateListAnimator="@animator/zoom_focus"
         android:text="Menu"
         android:textColor="#F5F7FF"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
     </LinearLayout>
-
-    <TextView
-      android:id="@+id/updateInfo"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="4dp"
-      android:text="Pembaruan: 0 aplikasi"
-      android:textColor="#A8B6D8"
-      android:textSize="12sp" />
 
     <EditText
       android:id="@+id/search"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="6dp"
+      android:layout_marginTop="4dp"
       android:background="@drawable/input_field"
       android:hint="Cari aplikasi..."
-      android:minHeight="38dp"
+      android:minHeight="32dp"
       android:singleLine="true"
       android:textColor="#F5F7FF"
       android:textColorHint="#6C7AA3"
-      android:textSize="14sp" />
+      android:textSize="13sp" />
 
     <HorizontalScrollView
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="6dp"
+      android:layout_marginTop="4dp"
       android:scrollbars="none">
 
       <LinearLayout
@@ -259,7 +258,7 @@
       android:id="@+id/recycler"
       android:layout_width="match_parent"
       android:layout_height="0dp"
-      android:layout_marginTop="6dp"
+      android:layout_marginTop="4dp"
       android:layout_weight="1"
       android:clipToPadding="false"
       android:paddingBottom="12dp" />
