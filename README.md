@@ -103,6 +103,8 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Contoh kasus: Dopamine TV meminta v1.0.9 (build 13) saat terpasang build 12. APK diambil dari endpoint update resminya, dimasukkan ke katalog, dan alertnya tersebar ke semua client.
 - Kartu aplikasi menampilkan tombol **BUKA/PASANG** dan, khusus saat ada versi baru, tombol **UPDATE** di sampingnya. Keduanya bisa dipilih dengan remote; **BUKA** tetap membuka aplikasi, **UPDATE** memasang versi terbaru.
 - Pasang APK manual lewat remote: tekan **MENU** → **Pasang APK lokal** → **Pilih file** → arah ke flashdisk/Download → pilih `.apk`. Tombol ini memakai file picker Android (`ACTION_OPEN_DOCUMENT`).
+- Kelola APK di server lewat admin: buka daftar app, klik nama app, lalu pada tabel versi pilih **Nonaktifkan** untuk menyembunyikan versi itu, **Aktifkan** untuk memakainya kembali, atau **Hapus APK** untuk menghapus file dan datanya. Client otomatis memakai versi **Aktif** dengan `version_code` tertinggi.
+- Endpoint admin terkait: `PATCH /api/apps/:id/versions/:code` dengan `{ "published": true|false }`, `DELETE /api/apps/:id/versions/:code`, dan `DELETE /api/apps/:id`. Semua memakai header `x-admin-token`.
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 

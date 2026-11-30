@@ -69,6 +69,7 @@
       <div><label>File APK<input id="file" type="file" accept=".apk" /></label></div>
     </div>
     <button class="primary" onclick="uploadVersion()">Upload versi</button>
+    <p class="muted">Klik nama app untuk melihat versi. Versi yang <b>Aktif</b> yang dipakai client; nonaktifkan versi baru untuk memakai APK lama, atau hapus APK yang tidak diperlukan.</p>
     <div id="apps"></div>
   </section>
 
@@ -121,12 +122,13 @@
         init.body = JSON.stringify(options.json)
         delete init.json
       }
+      delete init.silent
       const res = await fetch(path, init)
       const text = await res.text()
       let data
       try { data = JSON.parse(text) } catch { data = { raw: text } }
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
-      log(data)
+      if (!options.silent) log(data)
       return data
     }
 
@@ -138,14 +140,55 @@
 
     async function loadApps() {
       const data = await request("/api/apps")
-      $("apps").innerHTML = "<h3 style='margin-top:18px'>Daftar app</h3>" + (data.data.length
-        ? "<table><tr><th>App</th><th>Package</th><th>Terbaru</th></tr>" + data.data.map((app) =>
-            `<tr><td>${esc(app.name)} <span class="muted">(${esc(app.id)})</span></td>` +
-            `<td>${esc(app.package_name)}</td>` +
-            `<td>${app.latest ? esc(app.latest.version) + " (" + app.latest.versionCode + ")" : "-"}</td></tr>`,
-          ).join("") + "</table>"
-        : "<p class='muted'>Belum ada app.</p>")
+      if (!data.data.length) {
+        $("apps").innerHTML = "<h3 style='margin-top:18px'>Daftar app</h3><p class='muted'>Belum ada app.</p>"
+        return data
+      }
+      const rows = await Promise.all(data.data.map(async (app) => {
+        const versions = await request(`/api/apps/${encodeURIComponent(app.id)}/versions`, { silent: true })
+        const versionRows = versions.data.map((v) =>
+          `<tr>` +
+          `<td>${esc(v.version)} <span class="muted">(${v.version_code})</span></td>` +
+          `<td>${v.published ? "<span class='pill ok'>Aktif</span>" : "<span class='pill warn'>Nonaktif</span>"}</td>` +
+          `<td>${Math.round(v.size / 1024)} KB</td>` +
+          `<td><button onclick="toggleVersion('${esc(app.id)}', ${v.version_code}, ${v.published ? 0 : 1})">${v.published ? "Nonaktifkan" : "Aktifkan"}</button>` +
+          `<button class="danger" onclick="deleteVersion('${esc(app.id)}', ${v.version_code})">Hapus APK</button></td>` +
+          `</tr>`,
+        ).join("")
+        return `<tr><td colspan="4"><details><summary><b>${esc(app.name)}</b> <span class="muted">(${esc(app.id)} · ${esc(app.package_name)})</span> · terbaru: ${app.latest ? esc(app.latest.version) + " (" + app.latest.versionCode + ")" : "-"}</summary>` +
+          `<table><tr><th>Versi</th><th>Status</th><th>Ukuran</th><th>Aksi</th></tr>${versionRows || "<tr><td colspan='4' class='muted'>Belum ada versi.</td></tr>"}</table>` +
+          `<button class="danger" onclick="deleteApp('${esc(app.id)}')">Hapus app</button>` +
+          `</details></td></tr>`
+      }))
+      $("apps").innerHTML = "<h3 style='margin-top:18px'>Daftar app</h3>" +
+        "<table><tr><th>App &amp; versi</th></tr>" + rows.join("") + "</table>"
       return data
+    }
+
+    async function toggleVersion(appId, versionCode, published) {
+      try {
+        await request(`/api/apps/${encodeURIComponent(appId)}/versions/${versionCode}`, {
+          method: "PATCH",
+          json: { published: Boolean(published) },
+        })
+        await loadApps()
+      } catch (e) { log({ error: e.message }) }
+    }
+
+    async function deleteVersion(appId, versionCode) {
+      if (!confirm(`Hapus APK versi ${versionCode} dari app ${appId}?`)) return
+      try {
+        await request(`/api/apps/${encodeURIComponent(appId)}/versions/${versionCode}`, { method: "DELETE" })
+        await loadApps()
+      } catch (e) { log({ error: e.message }) }
+    }
+
+    async function deleteApp(appId) {
+      if (!confirm(`Hapus app ${appId} beserta semua APK-nya dari server?`)) return
+      try {
+        await request(`/api/apps/${encodeURIComponent(appId)}`, { method: "DELETE" })
+        await loadApps()
+      } catch (e) { log({ error: e.message }) }
     }
 
     async function createApp() {

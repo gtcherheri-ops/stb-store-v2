@@ -5,7 +5,7 @@ import {
   randomBytes,
   sign as cryptoSign,
 } from "node:crypto"
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
@@ -236,7 +236,7 @@ Bun.serve({
         status: 204,
         headers: {
           "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
+          "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
           "access-control-allow-headers":
             "content-type,x-admin-token,x-catalog-signature,x-catalog-signature-hmac",
         },
@@ -378,6 +378,61 @@ Bun.serve({
 
         return json({ ok: true, version, versionCode, checksum }, 201)
       }
+    }
+
+    // Kelola versi: aktif/nonaktifkan atau hapus APK dari server.
+    const versionActionMatch = path.match(/^\/api\/apps\/([^/]+)\/versions\/(\d+)$/)
+    if (versionActionMatch) {
+      const appID = versionActionMatch[1]
+      const versionCode = Number(versionActionMatch[2])
+
+      if (req.method === "PATCH") {
+        if (!isAdmin(req)) return fail("Unauthorized", 401)
+        const body = (await req.json().catch(() => null)) as { published?: boolean } | null
+        const published = body?.published ? 1 : 0
+        const row = db
+          .query("SELECT id FROM versions WHERE app_id = ? AND version_code = ?")
+          .get(appID, versionCode)
+        if (!row) return fail("Version not found", 404)
+        db.query("UPDATE versions SET published = ? WHERE app_id = ? AND version_code = ?")
+          .run(published, appID, versionCode)
+        db.query("UPDATE update_alerts SET published = ? WHERE app_id = ? AND version_code = ?")
+          .run(published, appID, versionCode)
+        return json({ ok: true, versionCode, published })
+      }
+
+      if (req.method === "DELETE") {
+        if (!isAdmin(req)) return fail("Unauthorized", 401)
+        const row = db
+          .query("SELECT file_name FROM versions WHERE app_id = ? AND version_code = ?")
+          .get(appID, versionCode) as { file_name: string } | undefined
+        if (!row) return fail("Version not found", 404)
+        try {
+          rmSync(join(STORAGE, appID, row.file_name), { force: true })
+        } catch {
+          // File sudah tidak ada.
+        }
+        db.query("DELETE FROM versions WHERE app_id = ? AND version_code = ?").run(appID, versionCode)
+        db.query("DELETE FROM update_alerts WHERE app_id = ? AND version_code = ?").run(appID, versionCode)
+        return json({ ok: true, versionCode, deleted: true })
+      }
+    }
+
+    const appDeleteMatch = path.match(/^\/api\/apps\/([^/]+)$/)
+    if (appDeleteMatch && req.method === "DELETE") {
+      if (!isAdmin(req)) return fail("Unauthorized", 401)
+      const appID = appDeleteMatch[1]
+      const app = db.query("SELECT id FROM apps WHERE id = ?").get(appID)
+      if (!app) return fail("App not found", 404)
+      db.query("DELETE FROM versions WHERE app_id = ?").run(appID)
+      db.query("DELETE FROM update_alerts WHERE app_id = ?").run(appID)
+      db.query("DELETE FROM apps WHERE id = ?").run(appID)
+      try {
+        rmSync(join(STORAGE, appID), { recursive: true, force: true })
+      } catch {
+        // Folder sudah tidak ada.
+      }
+      return json({ ok: true, deleted: true })
     }
 
     const downloadMatch = path.match(/^\/download\/([^/]+)\/(\d+)$/)
