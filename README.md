@@ -71,7 +71,8 @@ Backend dijaga cron user `gtcher` (cron sudah `active`/`enabled`):
 | POST | `/api/devices/:id/revoke` | Blokir perangkat (admin) |
 | POST | `/api/devices/:id/restore` | Aktifkan kembali (admin) |
 | POST | `/api/apps` | Daftarkan/ubah app (admin) |
-| POST | `/api/apps/:id/versions?...` | Upload APK (admin) |
+| POST | `/api/apps/import?...` | Kirim APK dari HP/flashdisk; metadata dibaca otomatis, app dibuat bila belum ada (admin) |
+| POST | `/api/apps/:id/versions?...` | Upload APK ke app yang sudah ada (admin) |
 | GET | `/download/:id/:versionCode` | Download APK |
 
 Contoh perpanjang perangkat 30 hari:
@@ -81,6 +82,25 @@ curl -X POST http://localhost:3000/api/devices/DEVICE_ID/extend \
   -H 'content-type: application/json' \
   -H 'x-admin-token: admin123' \
   -d '{"days":30}'
+```
+
+### Kirim APK dari HP / flashdisk
+
+Buka `http://192.168.0.101:3000/admin` dari HP (WiFi yang sama), masukkan token `admin123`, lalu di bagian **1. Kirim APK dari HP / Flashdisk**:
+
+```text
+Pilih file APK → isi kategori + catatan update → Kirim ke toko
+```
+
+Backend membaca `package`, `versionName`, `versionCode`, dan `label` langsung dari `AndroidManifest.xml` biner memakai `backend/tools/apk_info.py`. App dibuat otomatis bila package belum ada; kalau `versionCode` sudah dipakai, upload ditolak sampai versionCode dinaikkan. Alert update juga dibuat otomatis, sama seperti upload versi biasa.
+
+Contoh curl:
+
+```bash
+curl -X POST 'http://192.168.0.101:3000/api/apps/import?category=Tools&changelog=Upload%20dari%20HP&fileName=app.apk' \
+  -H 'content-type: application/octet-stream' \
+  -H 'x-admin-token: admin123' \
+  --data-binary @/path/ke/app.apk
 ```
 
 ## Client Android TV

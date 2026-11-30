@@ -217,6 +217,51 @@ function deviceView(device: DeviceRow) {
   }
 }
 
+type ApkInfo = {
+  package: string
+  versionCode: number
+  versionName: string
+  label: string
+}
+
+function parseApk(bytes: Uint8Array): ApkInfo {
+  const tmp = join(ROOT, "storage", `.upload-${randomBytes(6).toString("hex")}.apk`)
+  writeFileSync(tmp, bytes)
+  try {
+    const result = Bun.spawnSync(
+      ["python3", join(ROOT, "tools", "apk_info.py"), tmp],
+      { stdout: "pipe", stderr: "pipe" },
+    )
+    const text = result.stdout.toString().trim()
+    if (result.exitCode !== 0 || !text) {
+      throw new Error(result.stderr.toString().trim() || "Gagal membaca APK")
+    }
+    const info = JSON.parse(text) as Partial<ApkInfo>
+    if (!info.package) throw new Error("Package tidak ditemukan di APK")
+    const versionCode = Number(info.versionCode)
+    if (!Number.isInteger(versionCode) || versionCode <= 0) {
+      throw new Error("versionCode tidak valid")
+    }
+    return {
+      package: info.package,
+      versionCode,
+      versionName: String(info.versionName || versionCode),
+      label: String(info.label || ""),
+    }
+  } finally {
+    rmSync(tmp, { force: true })
+  }
+}
+
+function slugify(value: string, fallback: string) {
+  const slug = value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48)
+  return slug || fallback
+}
+
 function publishUpdateAlert(app: AppRow, version: string, versionCode: number, changelog: string) {
   db.query(
     `INSERT INTO update_alerts
@@ -300,6 +345,97 @@ Bun.serve({
         Date.now(),
       )
       return json({ ok: true, id: body.id })
+    }
+
+    // Terima APK dari HP/flashdisk: baca metadata, buat app bila belum ada, simpan versi.
+    if (path === "/api/apps/import" && req.method === "POST") {
+      if (!isAdmin(req)) return fail("Unauthorized", 401)
+      const bytes = new Uint8Array(await req.arrayBuffer())
+      if (bytes.byteLength === 0) return fail("File kosong")
+
+      let info: ApkInfo
+      try {
+        info = parseApk(bytes)
+      } catch (error) {
+        return fail((error as Error).message || "APK tidak valid", 400)
+      }
+
+      let app = db.query("SELECT * FROM apps WHERE package_name = ?").get(info.package) as
+        | AppRow
+        | undefined
+      const category = url.searchParams.get("category") || "Tools"
+      const description =
+        url.searchParams.get("description") || `Diunggah dari HP/flashdisk: ${info.package}`
+      const changelog =
+        url.searchParams.get("changelog") || `Upload APK ${info.versionName}`
+      const fileName = url.searchParams.get("fileName") || `${info.package}-${info.versionCode}.apk`
+      let created = false
+
+      if (!app) {
+        const shortName = info.package.split(".").pop() || "app"
+        const base = slugify(info.label || shortName, slugify(info.package, "app"))
+        let id = base
+        let suffix = 2
+        while (db.query("SELECT id FROM apps WHERE id = ?").get(id)) {
+          id = `${base}-${suffix++}`
+        }
+        db.query(
+          `INSERT INTO apps (id, name, package_name, description, category, icon_url, created_at)
+           VALUES (?, ?, ?, ?, ?, '', ?)`,
+        ).run(
+          id,
+          info.label || shortName,
+          info.package,
+          description,
+          category,
+          Date.now(),
+        )
+        app = db.query("SELECT * FROM apps WHERE id = ?").get(id) as AppRow
+        created = true
+      }
+
+      const exists = db
+        .query("SELECT id FROM versions WHERE app_id = ? AND version_code = ?")
+        .get(app.id, info.versionCode)
+      if (exists) {
+        return fail(`Versi ${info.versionCode} sudah ada di app ${app.id}. Naikkan versionCode di APK.`, 409)
+      }
+
+      const checksum = createHash("sha256").update(bytes).digest("hex")
+      const safeName = `${info.versionCode}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`
+      const dir = join(STORAGE, app.id)
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, safeName), bytes)
+
+      db.query(
+        `INSERT INTO versions
+         (app_id, version, version_code, changelog, file_name, size, checksum, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        app.id,
+        info.versionName,
+        info.versionCode,
+        changelog,
+        safeName,
+        bytes.byteLength,
+        checksum,
+        Date.now(),
+      )
+      publishUpdateAlert(app, info.versionName, info.versionCode, changelog)
+
+      return json(
+        {
+          ok: true,
+          created,
+          id: app.id,
+          name: app.name,
+          packageName: info.package,
+          version: info.versionName,
+          versionCode: info.versionCode,
+          checksum,
+        },
+        201,
+      )
     }
 
     const manifestMatch = path.match(/^\/api\/apps\/([^/]+)\/manifest$/)

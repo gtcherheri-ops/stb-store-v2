@@ -51,7 +51,18 @@
   </section>
 
   <section>
-    <h2>1. App &amp; versi</h2>
+    <h2>1. Kirim APK dari HP / Flashdisk</h2>
+    <div class="grid">
+      <div><label>Kategori<input id="importCategory" value="Tools" /></label></div>
+      <div><label>Catatan update<input id="importChangelog" value="Upload dari HP/flashdisk" /></label></div>
+      <div><label>File APK<input id="importFile" type="file" accept=".apk" /></label></div>
+    </div>
+    <button class="primary" onclick="importApk()">Kirim ke toko</button>
+    <p class="muted">Pilih APK dari penyimpanan HP/OTG. Package, nama, versi, dan versionCode dibaca otomatis dari APK. App baru akan dibuat bila package belum ada.</p>
+  </section>
+
+  <section>
+    <h2>2. App &amp; versi</h2>
     <div class="grid">
       <div><label>ID (slug)<input id="appId" value="info-stb" /></label></div>
       <div><label>Nama<input id="appName" value="Info STB" /></label></div>
@@ -74,7 +85,7 @@
   </section>
 
   <section>
-    <h2>2. Kode akses login</h2>
+    <h2>3. Kode akses login</h2>
     <div class="grid">
       <div><label>Kode akses<input id="accessCode" value="STB2026" /></label></div>
       <div><label>Masa aktif (hari)<input id="days" type="number" value="30" /></label></div>
@@ -87,7 +98,7 @@
   </section>
 
   <section>
-    <h2>3. Pengaturan toko</h2>
+    <h2>4. Pengaturan toko</h2>
     <div class="grid">
       <div><label>Nama toko<input id="storeName" /></label></div>
       <div><label>Kontak admin<input id="adminContact" /></label></div>
@@ -97,7 +108,7 @@
   </section>
 
   <section>
-    <h2>4. Kode &amp; perangkat</h2>
+    <h2>5. Kode &amp; perangkat</h2>
     <div id="codes" class="muted">Memuat…</div>
   </section>
 
@@ -203,6 +214,30 @@
             category: $("category").value,
           },
         })
+        await loadApps()
+      } catch (e) { log({ error: e.message }) }
+    }
+
+    async function importApk() {
+      const file = $("importFile").files[0]
+      if (!file) return log({ error: "Pilih file APK dulu" })
+      const params = new URLSearchParams({
+        category: $("importCategory").value.trim() || "Tools",
+        changelog: $("importChangelog").value.trim(),
+        fileName: file.name,
+      })
+      try {
+        const data = await request(`/api/apps/import?${params}`, {
+          method: "POST",
+          headers: { "content-type": "application/octet-stream" },
+          body: await file.arrayBuffer(),
+        })
+        $("uploadAppId").value = data.id
+        $("version").value = data.version
+        $("versionCode").value = data.versionCode
+        $("appId").value = data.id
+        $("appName").value = data.name
+        $("packageName").value = data.packageName
         await loadApps()
       } catch (e) { log({ error: e.message }) }
     }
