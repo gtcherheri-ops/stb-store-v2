@@ -77,13 +77,24 @@ object UpdateManager {
   }
 
   private fun installApk(activity: Activity, file: File, label: String): String {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+    val unknownBlocked = try {
+      Settings.Global.getInt(activity.contentResolver, "install_non_market_apps") == 0
+    } catch (_: Exception) {
+      false
+    }
+    if (unknownBlocked || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls())) {
       activity.runOnUiThread {
         AlertDialog.Builder(activity)
           .setTitle("Izin pasang APK")
           .setMessage(
-            "STB Store belum diizinkan memasang aplikasi tidak dikenal. " +
-              "Pilih Setelan, aktifkan izin untuk STB Store, lalu tekan PASANG/UPDATE lagi.",
+            if (unknownBlocked) {
+              "STB belum mengizinkan pemasangan dari sumber tidak dikenal. " +
+                "Buka Setelan → Keamanan/Privasi → aktifkan Sumber tidak dikenal, " +
+                "lalu tekan PASANG/UPDATE lagi."
+            } else {
+              "STB Store belum diizinkan memasang aplikasi tidak dikenal. " +
+                "Pilih Setelan, aktifkan izin untuk STB Store, lalu tekan PASANG/UPDATE lagi."
+            },
           )
           .setPositiveButton("Buka Setelan") { _, _ ->
             val appUri = Uri.parse("package:${activity.packageName}")

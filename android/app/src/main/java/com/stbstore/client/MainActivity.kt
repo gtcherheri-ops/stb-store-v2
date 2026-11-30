@@ -666,6 +666,11 @@ class MainActivity : Activity() {
   }
 
   private fun installPermissionDialog() {
+    val sources = try {
+      android.provider.Settings.Global.getInt(contentResolver, "install_non_market_apps")
+    } catch (_: Exception) {
+      1
+    }
     val allowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       packageManager.canRequestPackageInstalls()
     } else {
@@ -674,8 +679,10 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Izin pasang APK")
       .setMessage(
-        if (allowed) {
-          "Izin Memasang aplikasi tidak dikenal sudah aktif untuk STB Store."
+        if (sources == 1 && allowed) {
+          "Izin pemasangan APK sudah aktif. Tombol PASANG/UPDATE siap dipakai."
+        } else if (sources == 0) {
+          "Sumber tidak dikenal masih nonaktif. Buka Setelan → Keamanan/Privasi → aktifkan Sumber tidak dikenal (Unknown sources)."
         } else {
           "Aktifkan izin Memasang aplikasi tidak dikenal untuk STB Store agar tombol PASANG/UPDATE bisa memasang APK."
         },
@@ -769,7 +776,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "STB Store 4.5\n" +
+        "STB Store 4.6\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
