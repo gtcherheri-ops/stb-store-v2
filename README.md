@@ -76,7 +76,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client STB Store v4.1 (BUKA + UPDATE bersampingan) | `f2ae1fcc1d2526612fea49f963e5a7d0ad4257bace50b054068ddc5e63192fb3` |
+| `client-debug.apk` | Client STB Store v4.2 (bar atas lebih ringkas) | `e8d98f59f172d3ccabc80674e0782fa30553f03a747e8c36d17332e887ae1421` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
@@ -105,6 +105,8 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Pasang APK manual lewat remote: tekan **MENU** → **Pasang APK lokal** → **Pilih file** → arah ke flashdisk/Download → pilih `.apk`. Tombol ini memakai file picker Android (`ACTION_OPEN_DOCUMENT`).
 - Kelola APK di server lewat admin: buka daftar app, klik nama app, lalu pada tabel versi pilih **Nonaktifkan** untuk menyembunyikan versi itu, **Aktifkan** untuk memakainya kembali, atau **Hapus APK** untuk menghapus file dan datanya. Client otomatis memakai versi **Aktif** dengan `version_code` tertinggi.
 - Endpoint admin terkait: `PATCH /api/apps/:id/versions/:code` dengan `{ "published": true|false }`, `DELETE /api/apps/:id/versions/:code`, dan `DELETE /api/apps/:id`. Semua memakai header `x-admin-token`.
+- Bar atas client dipangkas: judul dan info pembaruan digabung dalam satu baris, kolom cari dan chip kategori dipadatkan agar grid aplikasi lebih luas.
+- Pemulihan katalog: jika app/versi terhapus, data bisa diambil kembali dari snapshot WAL SQLite (`backend/store.db-wal`) dan APK-nya dari cache client di `/data/user/0/com.stbstore.client/files/`. CRC/SHA-256 tiap APK diverifikasi sebelum disalin ke `backend/storage/<app_id>/`.
 - Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
