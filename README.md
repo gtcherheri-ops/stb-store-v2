@@ -202,11 +202,24 @@ Di client, tekan **MENU → Segarkan katalog**, lalu cari app dan tekan **PASANG
 Backend dijaga cron tiap menit, tetapi bisa dikontrol manual tanpa `systemd`:
 
 ```bash
-/home/gtcher/stbstore-backups/storectl.sh status
+/home/gtcher/stbstore-backups/storectl.sh status     # cek PID, IP, mode
+/home/gtcher/stbstore-backups/storectl.sh start      # hidupkan server
+/home/gtcher/stbstore-backups/storectl.sh stop       # matikan sekarang (watchdog bisa hidupkan lagi)
+/home/gtcher/stbstore-backups/storectl.sh shutdown   # matikan TOTAL sampai start manual
+/home/gtcher/stbstore-backups/storectl.sh restart    # stop + start
+/home/gtcher/stbstore-backups/storectl.sh url        # cetak alamat admin
+```
+
+Matikan semua server:
+
+```bash
+/home/gtcher/stbstore-backups/storectl.sh shutdown
+```
+
+Hidupkan lagi:
+
+```bash
 /home/gtcher/stbstore-backups/storectl.sh start
-/home/gtcher/stbstore-backups/storectl.sh stop
-/home/gtcher/stbstore-backups/storectl.sh restart
-/home/gtcher/stbstore-backups/storectl.sh url
 ```
 
 Untuk menghapus app/APK permanen (watchdog jangan memulihkan dari backup):
@@ -218,7 +231,7 @@ Untuk menghapus app/APK permanen (watchdog jangan memulihkan dari backup):
 /home/gtcher/stbstore-backups/storectl.sh resume
 ```
 
-`pause` hanya mematikan pemulihan katalog; backend tetap hidup. `sync-backup` menyamakan `store.db.bak` dengan katalog sekarang. `resume` mengaktifkan watchdog normal lagi.
+`stop` hanya mematikan proses sekarang; cron bisa menghidupkan lagi. `shutdown` membuat flag STOP, jadi watchdog tidak menghidupkan server sampai `start`. `pause` hanya mematikan pemulihan katalog; backend tetap hidup. `sync-backup` menyamakan `store.db.bak` dengan katalog sekarang.
 
 ## Catatan penting
 
