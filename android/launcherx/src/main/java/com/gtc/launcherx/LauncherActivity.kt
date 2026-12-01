@@ -21,6 +21,8 @@ import android.widget.Toast
 
 data class AppInfo(val label: String, val packageName: String, val className: String)
 
+private class ViewHolder(val icon: ImageView, val label: TextView)
+
 class LauncherActivity : Activity() {
     private lateinit var grid: GridView
     private var apps: List<AppInfo> = emptyList()
@@ -131,6 +133,5 @@ class LauncherActivity : Activity() {
             return view
         }
 
-        private data class ViewHolder(val icon: ImageView, val label: TextView)
     }
 }
