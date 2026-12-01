@@ -149,7 +149,7 @@ Folder: `/home/gtcher/stbstore/apk/`
 - Ikon kartu aplikasi memakai ikon asli: `PackageManager.getApplicationIcon()` untuk app terpasang, atau `getPackageArchiveInfo()` dari APK yang tersimpan di cache client. Jika keduanya tidak ada, ditampilkan huruf awal dengan gradasi warna.
 - Brand aplikasi: `GTC*APP*STORE`. Banner Leanback (`drawable-nodpi/banner.png`, 320x180) dan ikon launcher (`drawable-nodpi/ic_launcher.png`, 512x512) memakai gradien navy-ungu dengan aksen cyan/orange; ikon launcher menampilkan `GTC` besar dan `*APP*STORE` di bawahnya, senada dengan banner. Logo yang sama juga dipakai di header sidebar dan layar login (menggantikan huruf `S` lama). Nama di katalog dan pengaturan admin ikut diganti; package/id tetap `com.stbstore.client` / `stbstore-client` agar update tidak putus.
 - Pemulihan katalog: jika app/versi terhapus, data bisa diambil kembali dari snapshot WAL SQLite (`backend/store.db-wal`) dan APK-nya dari cache client di `/data/user/0/com.stbstore.client/files/`. CRC/SHA-256 tiap APK diverifikasi sebelum disalin ke `backend/storage/<app_id>/`.
-- Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru.
+- Alamat backend tertanam mengikuti IP server saat build; IP saat ini `192.168.0.101`. Kalau IP berubah, build ulang dengan `store_url` baru. Supaya tidak berubah lagi, buat **DHCP reservation** di router untuk MAC server `02:00:00:34:19:01` → `192.168.0.101`.
 - Layar login memakai kartu besar dengan logo, status perangkat, dan tombol **Hubungi ADMIN**.
 
 ### Alur client
@@ -193,9 +193,32 @@ python3 backend/tools/import_flashdisk.py
 
 `apk_info.py` membaca `package`, `versionCode`, dan `versionName` langsung dari `AndroidManifest.xml` biner (tanpa Android SDK). `import_flashdisk.py` membaca semua APK di `/storage/FA23-A8AC`, memilih versi tertinggi per package, lalu daftar + upload ke backend. Paket `com.stbstore.client` dan `com.stbstore.info` dilewati karena sudah ada di katalog.
 
-Hasil impor flashdisk saat ini: **57 app unik** masuk katalog (total 59 app). Lima file gagal dibaca karena bukan ZIP / `AndroidManifest.xml` rusak: `boxmovie.apk`, `DramaNova v1.3.21 Mod VIP.apk`, `ADB TV 1.12.apk`, `Developer Tools 2.4.2.apk`, `YouTube 4.31.301.apk`.
+Hasil impor flashdisk: **57 app unik** masuk katalog. Lima file gagal dibaca karena bukan ZIP / `AndroidManifest.xml` rusak: `boxmovie.apk`, `DramaNova v1.3.21 Mod VIP.apk`, `ADB TV 1.12.apk`, `Developer Tools 2.4.2.apk`, `YouTube 4.31.301.apk`. Setelah entri tanpa file dibersihkan, katalog aktif jadi **20 app / 47 versi**; APK bisa masuk lagi lewat impor/upload admin.
 
 Di client, tekan **MENU → Segarkan katalog**, lalu cari app dan tekan **PASANG**.
+
+### Kontrol manual backend
+
+Backend dijaga cron tiap menit, tetapi bisa dikontrol manual tanpa `systemd`:
+
+```bash
+/home/gtcher/stbstore-backups/storectl.sh status
+/home/gtcher/stbstore-backups/storectl.sh start
+/home/gtcher/stbstore-backups/storectl.sh stop
+/home/gtcher/stbstore-backups/storectl.sh restart
+/home/gtcher/stbstore-backups/storectl.sh url
+```
+
+Untuk menghapus app/APK permanen (watchdog jangan memulihkan dari backup):
+
+```bash
+/home/gtcher/stbstore-backups/storectl.sh pause
+# hapus lewat http://<IP-server>:3000/admin
+/home/gtcher/stbstore-backups/storectl.sh sync-backup
+/home/gtcher/stbstore-backups/storectl.sh resume
+```
+
+`pause` hanya mematikan pemulihan katalog; backend tetap hidup. `sync-backup` menyamakan `store.db.bak` dengan katalog sekarang. `resume` mengaktifkan watchdog normal lagi.
 
 ## Catatan penting
 
