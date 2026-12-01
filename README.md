@@ -193,7 +193,7 @@ python3 backend/tools/import_flashdisk.py
 
 `apk_info.py` membaca `package`, `versionCode`, dan `versionName` langsung dari `AndroidManifest.xml` biner (tanpa Android SDK). `import_flashdisk.py` membaca semua APK di `/storage/FA23-A8AC`, memilih versi tertinggi per package, lalu daftar + upload ke backend. Paket `com.stbstore.client` dan `com.stbstore.info` dilewati karena sudah ada di katalog.
 
-Hasil impor flashdisk: **57 app unik** masuk katalog. Lima file gagal dibaca karena bukan ZIP / `AndroidManifest.xml` rusak: `boxmovie.apk`, `DramaNova v1.3.21 Mod VIP.apk`, `ADB TV 1.12.apk`, `Developer Tools 2.4.2.apk`, `YouTube 4.31.301.apk`. Setelah entri tanpa file dibersihkan, katalog aktif jadi **20 app / 47 versi**; APK bisa masuk lagi lewat impor/upload admin.
+Hasil impor flashdisk: **57 app unik** masuk katalog. Lima file gagal dibaca karena bukan ZIP / `AndroidManifest.xml` rusak: `boxmovie.apk`, `DramaNova v1.3.21 Mod VIP.apk`, `ADB TV 1.12.apk`, `Developer Tools 2.4.2.apk`, `YouTube 4.31.301.apk`. Setelah entri tanpa file dibersihkan, katalog aktif jadi **21 app / 48 versi**; APK bisa masuk lagi lewat impor/upload admin.
 
 Di client, tekan **MENU → Segarkan katalog**, lalu cari app dan tekan **PASANG**.
 
@@ -250,6 +250,13 @@ Cara pakai di Xstream SeRu:
 4. Kalau tidak muncul, buka **Atur HOME** atau `Settings → Apps → launcher lama → Clear defaults`, lalu tekan HOME lagi.
 
 Catatan: ini membuka kunci **tampilan/launcher**, bukan root system. Kalau vendor benar-benar memblokir pemilihan HOME default, satu-satunya jalur tetap FEL/backup eMMC dulu.
+
+Checksum APK `GTC-LAUNCHER-X-v1.0.apk` (v1 / versionCode 1):
+
+```text
+d8cc78eacf27dc258f79a0e51589f88003d47c753473905a80c2cdc55509ede4
+```
+
 
 ## Catatan penting
 
