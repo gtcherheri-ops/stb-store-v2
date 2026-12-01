@@ -316,6 +316,32 @@ Bun.serve({
       }
     }
 
+    // Admin: kontrol server (start/stop/shutdown/status)
+    if (path === "/api/server") {
+      if (!isAdmin(req)) return fail("Unauthorized", 401)
+      const ctl = "/home/gtcher/stbstore-backups/storectl.sh"
+      const action = url.searchParams.get("action") ?? "status"
+      const allowed = new Set(["status", "start", "stop", "shutdown", "restart", "url"])
+      if (!allowed.has(action)) return fail("Aksi tidak didukung", 400)
+
+      if (action === "shutdown" || action === "stop" || action === "restart") {
+        Bun.spawn(["bash", "-lc", `"${ctl}" ${action} >/tmp/gtc-storectl-${action}.log 2>&1`], {
+          stdout: "ignore",
+          stderr: "ignore",
+          stdin: "ignore",
+        })
+        return json({ ok: true, action, queued: true })
+      }
+
+      const r = Bun.spawnSync(["bash", "-lc", `"${ctl}" ${action} 2>&1`], {
+        stdout: "pipe",
+        stderr: "pipe",
+        env: process.env,
+      })
+      const out = Buffer.from(r.stdout ?? "").toString("utf8") + Buffer.from(r.stderr ?? "").toString("utf8")
+      return json({ ok: r.exitCode === 0, action, exitCode: r.exitCode, output: out.trim() })
+    }
+
     // Daftar app + versi terbaru (dipakai admin & kompatibilitas lama)
     if (path === "/api/apps" && req.method === "GET") {
       const apps = db.query("SELECT * FROM apps ORDER BY created_at DESC").all() as AppRow[]

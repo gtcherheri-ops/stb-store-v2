@@ -233,6 +233,24 @@ Untuk menghapus app/APK permanen (watchdog jangan memulihkan dari backup):
 
 `stop` hanya mematikan proses sekarang; cron bisa menghidupkan lagi. `shutdown` membuat flag STOP, jadi watchdog tidak menghidupkan server sampai `start`. `pause` hanya mematikan pemulihan katalog; backend tetap hidup. `sync-backup` menyamakan `store.db.bak` dengan katalog sekarang.
 
+### GTC Launcher X (launcher alternatif)
+
+Modul baru `android/launcherx` menghasilkan `launcherx-debug.apk` dengan package `com.gtc.launcherx`. Launcher ini:
+
+- mendeklarasikan `android.intent.category.HOME`, jadi muncul saat tombol HOME ditekan;
+- menampilkan grid app terpasang + tombol **Buka GTC*APP*STORE** dan **Atur HOME**;
+- memakai identitas visual yang sama (navy/ungu + cyan/orange);
+- tidak root, tidak flash, tidak mengganti `/system`, dan tidak menyimpan private key RSA.
+
+Cara pakai di Xstream SeRu:
+
+1. Pasang `launcherx-debug.apk` lewat flashdisk / GTC*APP*STORE.
+2. Tekan tombol **HOME** di remote.
+3. Pilih **GTC Launcher X** → **Selalu / Always**.
+4. Kalau tidak muncul, buka **Atur HOME** atau `Settings → Apps → launcher lama → Clear defaults`, lalu tekan HOME lagi.
+
+Catatan: ini membuka kunci **tampilan/launcher**, bukan root system. Kalau vendor benar-benar memblokir pemilihan HOME default, satu-satunya jalur tetap FEL/backup eMMC dulu.
+
 ## Catatan penting
 
 - Katalog sekarang **RSA**, bukan HMAC. Client lama (v2.x) harus di-update karena format tanda tangan berubah.

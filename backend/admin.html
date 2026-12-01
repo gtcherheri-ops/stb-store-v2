@@ -51,6 +51,19 @@
   </section>
 
   <section>
+    <h2>Kontrol Server</h2>
+    <p class="muted">Matikan/hidupkan backend dari panel. <b>Shutdown</b> membuat server mati total sampai kamu tekan <b>Start</b>.</p>
+    <div>
+      <button onclick="serverAction('status')">Status</button>
+      <button class="primary" onclick="serverAction('start')">Start</button>
+      <button onclick="serverAction('restart')">Restart</button>
+      <button class="danger" onclick="serverAction('stop')">Stop</button>
+      <button class="danger" onclick="serverAction('shutdown')">Shutdown total</button>
+    </div>
+    <pre id="serverOut" style="margin-top:12px">-</pre>
+  </section>
+
+  <section>
     <h2>1. Kirim APK dari HP / Flashdisk</h2>
     <div class="grid">
       <div><label>Kategori<input id="importCategory" value="Tools" /></label></div>
@@ -355,6 +368,21 @@
         })
         await loadConfig()
       } catch (e) { log({ error: e.message }) }
+    }
+
+    async function serverAction(action) {
+      if (action === "shutdown" && !confirm("Matikan server TOTAL? Server tidak akan hidup lagi sampai kamu tekan Start.")) return
+      if (action === "stop" && !confirm("Matikan server sekarang? Watchdog bisa menghidupkannya lagi.")) return
+      $("serverOut").textContent = `Menjalankan ${action}...`
+      try {
+        const data = await request(`/api/server?action=${encodeURIComponent(action)}`)
+        $("serverOut").textContent = data.output || JSON.stringify(data, null, 2)
+        if (action === "start" || action === "restart" || action === "status") {
+          setTimeout(loadAll, 1200)
+        }
+      } catch (e) {
+        $("serverOut").textContent = `Error: ${e.message}\nKalau kamu baru menekan Shutdown, ini normal karena server sedang mati. Buka lagi setelah start manual.`
+      }
     }
 
     window.addEventListener("load", loadAll)
