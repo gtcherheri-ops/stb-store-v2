@@ -699,7 +699,13 @@ Bun.serve({
         })
       }
 
-      const used = (db.query("SELECT COUNT(*) AS n FROM devices WHERE code = ?").get(code) as { n: number }).n
+      const used = (
+        db
+          .query(
+            "SELECT COUNT(*) AS n FROM devices WHERE code = ? AND revoked = 0 AND expires_at > ?",
+          )
+          .get(code, Date.now()) as { n: number }
+      ).n
       if (used >= access.max_devices) {
         return fail("Kode sudah mencapai batas perangkat. Hubungi ADMIN.", 403)
       }
