@@ -853,7 +853,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Hubungkan katalog")
       .setMessage(
-        "Server: ${StoreConfig.BASE_URL}\n\n" +
+        "Server: ${StoreConfig.activeBaseUrl}\n\n" +
           "Tanda tangan: RSA-2048 / SHA-256\n" +
           "Mode: ${if (cacheMode) "katalog tersimpan" else "online"}",
       )
@@ -893,7 +893,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 5.9\n" +
+        "GTC*APP*STORE 6.0\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",

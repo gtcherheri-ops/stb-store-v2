@@ -37,7 +37,7 @@ object UpdateManager {
       var actual = if (file.exists()) sha256(file) else ""
 
       if (!actual.equals(latest.checksum, ignoreCase = true)) {
-        val downloadUrl = StoreConfig.BASE_URL + latest.downloadUrl
+        val downloadUrl = StoreConfig.resolve(latest.downloadUrl)
         val connection = URL(downloadUrl).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 60_000
