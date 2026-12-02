@@ -111,7 +111,8 @@ Folder: `/home/gtcher/stbstore/apk/`
 
 | File | Fungsi | SHA-256 |
 |---|---|---|
-| `client-debug.apk` | Client GTC*APP*STORE v5.8 (info chipset di Perangkat Anda) | `e19a4e678d9aa4351e51a517a56c01510537ba43264c3ce32c2209963d23cc2e` |
+| `client-debug.apk` | Client GTC*APP*STORE v6.0 (fallback server lokal + online) | `720cc244767fd02c09bb1d68a1ea8935bb25b8f8408e078194a4e6c31d415154` |
+| `GTC-APP-STORE-v6.0.apk` | Client rilis v6.0 (sama, nama file rilis) | `720cc244767fd02c09bb1d68a1ea8935bb25b8f8408e078194a4e6c31d415154` |
 | `info-stb.apk` | App asli: Info STB v1.3.0 | `2a8a66fa6f0183d73d6bc605f61870fe9c113e32741b977184fc5300033ec94a` |
 
 - Backend tertanam di client: `http://192.168.0.101:3000`
