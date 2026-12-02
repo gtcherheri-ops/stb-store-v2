@@ -262,6 +262,18 @@ function slugify(value: string, fallback: string) {
   return slug || fallback
 }
 
+function guessAppName(fileName: string, packageName: string) {
+  const name = fileName
+    .replace(/\.apk$/i, "")
+    .replace(/^\d+[-_]/, "")
+    .replace(/__.*$/, "")
+    .replace(/[-_]v?\d+(\.\d+)*.*$/i, "")
+    .replace(/_+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  return name || packageName.split(".").pop() || "app"
+}
+
 function publishUpdateAlert(app: AppRow, version: string, versionCode: number, changelog: string) {
   db.query(
     `INSERT INTO update_alerts
@@ -419,8 +431,9 @@ Bun.serve({
       let created = false
 
       if (!app) {
+        const guessed = info.label || guessAppName(fileName, info.package)
         const shortName = info.package.split(".").pop() || "app"
-        const base = slugify(info.label || shortName, slugify(info.package, "app"))
+        const base = slugify(guessed, slugify(shortName, slugify(info.package, "app")))
         let id = base
         let suffix = 2
         while (db.query("SELECT id FROM apps WHERE id = ?").get(id)) {
@@ -431,7 +444,7 @@ Bun.serve({
            VALUES (?, ?, ?, ?, ?, '', ?)`,
         ).run(
           id,
-          info.label || shortName,
+          guessed,
           info.package,
           description,
           category,
