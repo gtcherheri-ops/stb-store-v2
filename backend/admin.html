@@ -86,14 +86,14 @@
     <button class="primary" onclick="createApp()">Simpan app</button>
 
     <div class="grid" style="margin-top:18px">
-      <div><label>App ID<input id="uploadAppId" value="info-stb" /></label></div>
+      <div><label>App ID<input id="uploadAppId" placeholder="contoh: nama-app" /></label></div>
       <div><label>Version<input id="version" value="1.3.0" /></label></div>
       <div><label>Version code<input id="versionCode" type="number" value="4" /></label></div>
       <div><label>Changelog<input id="changelog" value="Rilis baru" /></label></div>
       <div><label>File APK<input id="file" type="file" accept=".apk" /></label></div>
     </div>
     <button class="primary" onclick="uploadVersion()">Upload versi</button>
-    <p class="muted">Klik nama app untuk melihat versi. Versi yang <b>Aktif</b> yang dipakai client; nonaktifkan versi baru untuk memakai APK lama, atau hapus APK yang tidak diperlukan.</p>
+    <p class="muted">Upload versi hanya untuk app yang <b>sudah ada</b>. Versi/versionCode boleh dikosongkan: server membacanya otomatis dari APK dan menolak kalau package-nya tidak cocok. Untuk APK baru, pakai <b>Kirim APK</b> di bagian 1.</p>
     <div id="apps"></div>
   </section>
 
@@ -252,7 +252,7 @@
         $("appName").value = data.name
         $("packageName").value = data.packageName
         await loadApps()
-      } catch (e) { log({ error: e.message }) }
+      } catch (e) { log({ error: `${file.name}: ${e.message}` }) }
     }
 
     async function uploadVersion() {
@@ -271,7 +271,7 @@
           body: await file.arrayBuffer(),
         })
         await loadApps()
-      } catch (e) { log({ error: e.message }) }
+      } catch (e) { log({ error: `${file.name}: ${e.message}` }) }
     }
 
     function generateCode() {

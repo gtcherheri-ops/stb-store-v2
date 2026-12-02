@@ -106,4 +106,8 @@ def parse(path):
 
 
 if __name__ == "__main__":
-    print(json.dumps(parse(sys.argv[1])))
+    try:
+        print(json.dumps(parse(sys.argv[1])))
+    except Exception as exc:
+        print(f"APK tidak valid: {exc}", file=sys.stderr)
+        sys.exit(1)

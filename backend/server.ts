@@ -383,7 +383,9 @@ Bun.serve({
       try {
         info = parseApk(bytes)
       } catch (error) {
-        return fail((error as Error).message || "APK tidak valid", 400)
+        const message = (error as Error).message || "APK tidak valid"
+        console.error(`[import] ${url.searchParams.get("fileName") ?? "apk"}: ${message}`)
+        return fail(message, 400)
       }
 
       let app = db.query("SELECT * FROM apps WHERE package_name = ?").get(info.package) as
@@ -500,10 +502,30 @@ Bun.serve({
           | undefined
         if (!app) return fail("App not found", 404)
 
-        const version = url.searchParams.get("version")
-        const versionCode = Number(url.searchParams.get("versionCode"))
         const fileName = url.searchParams.get("fileName") ?? "app.apk"
         const changelog = url.searchParams.get("changelog") ?? ""
+
+        const bytes = new Uint8Array(await req.arrayBuffer())
+        if (bytes.byteLength === 0) return fail("File kosong")
+
+        let info: ApkInfo
+        try {
+          info = parseApk(bytes)
+        } catch (error) {
+          const message = (error as Error).message || "APK tidak valid"
+          console.error(`[upload] ${versionsMatch[1]}/${fileName}: ${message}`)
+          return fail(message, 400)
+        }
+        if (info.package !== app.package_name) {
+          return fail(
+            `APK ini package ${info.package}, bukan ${app.package_name}. Pilih app yang benar atau pakai Import APK.`,
+          )
+        }
+
+        const version = (url.searchParams.get("version") ?? "").trim() || info.versionName
+        const requestedCode = Number(url.searchParams.get("versionCode"))
+        const versionCode =
+          Number.isInteger(requestedCode) && requestedCode > 0 ? requestedCode : info.versionCode
 
         if (!version || !Number.isInteger(versionCode) || versionCode <= 0) {
           return fail("version dan versionCode wajib valid")
@@ -512,9 +534,6 @@ Bun.serve({
           .query("SELECT id FROM versions WHERE app_id = ? AND version_code = ?")
           .get(versionsMatch[1], versionCode)
         if (exists) return fail("versionCode sudah dipakai. Naikkan nomornya.", 409)
-
-        const bytes = new Uint8Array(await req.arrayBuffer())
-        if (bytes.byteLength === 0) return fail("File kosong")
 
         const checksum = createHash("sha256").update(bytes).digest("hex")
         const safeName = `${versionCode}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`
