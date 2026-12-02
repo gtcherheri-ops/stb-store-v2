@@ -5,7 +5,7 @@ plugins {
 
 val storeUrl = project.findProperty("storeUrl")?.toString()
   ?: System.getenv("STORE_URL")
-  ?: "http://10.0.2.2:3000"
+  ?: "https://www.gtcher.dpdns.org"
 
 android {
   namespace = "com.stbstore.client"
@@ -25,8 +25,8 @@ android {
     applicationId = "com.stbstore.client"
     minSdk = 24
     targetSdk = 35
-    versionCode = 34
-    versionName = "5.8"
+    versionCode = 35
+    versionName = "5.9"
     buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
   }
 
