@@ -72,6 +72,16 @@
     </div>
     <button class="primary" onclick="importApk()">Kirim ke toko</button>
     <p class="muted">Pilih APK dari penyimpanan HP/OTG. Package, nama, versi, dan versionCode dibaca otomatis dari APK. App baru akan dibuat bila package belum ada.</p>
+    <details style="margin-top:10px">
+      <summary class="muted">APK gagal dibaca? Isi metadata manual di sini</summary>
+      <div class="grid" style="margin-top:10px">
+        <div><label>Package name<input id="forcePackage" placeholder="com.contoh.app" /></label></div>
+        <div><label>Nama app<input id="forceName" placeholder="Nama tampilan" /></label></div>
+        <div><label>Versi<input id="forceVersion" placeholder="1.0.0" /></label></div>
+        <div><label>Version code<input id="forceVersionCode" type="number" placeholder="1" /></label></div>
+      </div>
+      <p class="muted">Dipakai hanya kalau APK tidak bisa dibaca otomatis. APK yang manifest-nya rusak tetap bisa gagal saat dipasang di STB.</p>
+    </details>
   </section>
 
   <section>
@@ -239,6 +249,13 @@
         changelog: $("importChangelog").value.trim(),
         fileName: file.name,
       })
+      const forcePackage = $("forcePackage").value.trim()
+      if (forcePackage) {
+        params.set("package", forcePackage)
+        params.set("name", $("forceName").value.trim())
+        params.set("version", $("forceVersion").value.trim())
+        params.set("versionCode", $("forceVersionCode").value.trim())
+      }
       try {
         const data = await request(`/api/apps/import?${params}`, {
           method: "POST",

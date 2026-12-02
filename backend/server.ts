@@ -380,12 +380,31 @@ Bun.serve({
       if (bytes.byteLength === 0) return fail("File kosong")
 
       let info: ApkInfo
+      let forced = false
       try {
         info = parseApk(bytes)
       } catch (error) {
         const message = (error as Error).message || "APK tidak valid"
-        console.error(`[import] ${url.searchParams.get("fileName") ?? "apk"}: ${message}`)
-        return fail(message, 400)
+        const forcePackage = (url.searchParams.get("package") ?? "").trim()
+        const forceName = (url.searchParams.get("name") ?? "").trim()
+        const forceVersion = (url.searchParams.get("version") ?? "").trim()
+        const forceCode = Number(url.searchParams.get("versionCode"))
+        if (forcePackage && Number.isInteger(forceCode) && forceCode > 0) {
+          info = {
+            package: forcePackage,
+            versionName: forceVersion || String(forceCode),
+            versionCode: forceCode,
+            label: forceName || forcePackage.split(".").pop() || forcePackage,
+          }
+          forced = true
+          console.warn(`[import] ${url.searchParams.get("fileName") ?? "apk"}: dipaksa manual (${message})`)
+        } else {
+          console.error(`[import] ${url.searchParams.get("fileName") ?? "apk"}: ${message}`)
+          return fail(
+            `${message}. Isi metadata manual (package, nama, versi, versionCode) lalu kirim ulang.`,
+            400,
+          )
+        }
       }
 
       let app = db.query("SELECT * FROM apps WHERE package_name = ?").get(info.package) as
@@ -423,9 +442,10 @@ Bun.serve({
       }
 
       const exists = db
-        .query("SELECT id FROM versions WHERE app_id = ? AND version_code = ?")
-        .get(app.id, info.versionCode)
-      if (exists) {
+        .query("SELECT id, file_name FROM versions WHERE app_id = ? AND version_code = ?")
+        .get(app.id, info.versionCode) as { id: number; file_name: string } | undefined
+      const repair = !!exists && !existsSync(join(STORAGE, app.id, exists.file_name))
+      if (exists && !repair) {
         return fail(`Versi ${info.versionCode} sudah ada di app ${app.id}. Naikkan versionCode di APK.`, 409)
       }
 
@@ -435,32 +455,50 @@ Bun.serve({
       await mkdir(dir, { recursive: true })
       await writeFile(join(dir, safeName), bytes)
 
-      db.query(
-        `INSERT INTO versions
-         (app_id, version, version_code, changelog, file_name, size, checksum, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(
-        app.id,
-        info.versionName,
-        info.versionCode,
-        changelog,
-        safeName,
-        bytes.byteLength,
-        checksum,
-        Date.now(),
-      )
+      if (exists) {
+        db.query(
+          `UPDATE versions SET version = ?, changelog = ?, file_name = ?, size = ?, checksum = ?, created_at = ?
+           WHERE app_id = ? AND version_code = ?`,
+        ).run(
+          info.versionName,
+          changelog,
+          safeName,
+          bytes.byteLength,
+          checksum,
+          Date.now(),
+          app.id,
+          info.versionCode,
+        )
+      } else {
+        db.query(
+          `INSERT INTO versions
+           (app_id, version, version_code, changelog, file_name, size, checksum, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).run(
+          app.id,
+          info.versionName,
+          info.versionCode,
+          changelog,
+          safeName,
+          bytes.byteLength,
+          checksum,
+          Date.now(),
+        )
+      }
       publishUpdateAlert(app, info.versionName, info.versionCode, changelog)
 
       return json(
         {
           ok: true,
           created,
+          repaired: repair,
           id: app.id,
           name: app.name,
           packageName: info.package,
           version: info.versionName,
           versionCode: info.versionCode,
           checksum,
+          forced,
         },
         201,
       )
@@ -531,9 +569,10 @@ Bun.serve({
           return fail("version dan versionCode wajib valid")
         }
         const exists = db
-          .query("SELECT id FROM versions WHERE app_id = ? AND version_code = ?")
-          .get(versionsMatch[1], versionCode)
-        if (exists) return fail("versionCode sudah dipakai. Naikkan nomornya.", 409)
+          .query("SELECT id, file_name FROM versions WHERE app_id = ? AND version_code = ?")
+          .get(versionsMatch[1], versionCode) as { id: number; file_name: string } | undefined
+        const repair = !!exists && !existsSync(join(STORAGE, versionsMatch[1], exists.file_name))
+        if (exists && !repair) return fail("versionCode sudah dipakai. Naikkan nomornya.", 409)
 
         const checksum = createHash("sha256").update(bytes).digest("hex")
         const safeName = `${versionCode}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`
@@ -541,23 +580,39 @@ Bun.serve({
         await mkdir(dir, { recursive: true })
         await writeFile(join(dir, safeName), bytes)
 
-        db.query(
-          `INSERT INTO versions
-           (app_id, version, version_code, changelog, file_name, size, checksum, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).run(
-          versionsMatch[1],
-          version,
-          versionCode,
-          changelog,
-          safeName,
-          bytes.byteLength,
-          checksum,
-          Date.now(),
-        )
+        if (exists) {
+          db.query(
+            `UPDATE versions SET version = ?, changelog = ?, file_name = ?, size = ?, checksum = ?, created_at = ?
+             WHERE app_id = ? AND version_code = ?`,
+          ).run(
+            version,
+            changelog,
+            safeName,
+            bytes.byteLength,
+            checksum,
+            Date.now(),
+            versionsMatch[1],
+            versionCode,
+          )
+        } else {
+          db.query(
+            `INSERT INTO versions
+             (app_id, version, version_code, changelog, file_name, size, checksum, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          ).run(
+            versionsMatch[1],
+            version,
+            versionCode,
+            changelog,
+            safeName,
+            bytes.byteLength,
+            checksum,
+            Date.now(),
+          )
+        }
         publishUpdateAlert(app, version, versionCode, changelog)
 
-        return json({ ok: true, version, versionCode, checksum }, 201)
+        return json({ ok: true, version, versionCode, checksum, repaired: repair }, 201)
       }
     }
 
