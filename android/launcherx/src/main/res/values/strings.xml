@@ -59,6 +59,14 @@
     <string name="wallpaper_applied">Wallpaper changed</string>
     <string name="wallpaper_pick">Pick from storage…</string>
     <string name="wallpaper_pick_failed">Could not read that image</string>
+    <string name="greeting_color">Greeting color</string>
+    <string name="greeting_color_state">Greeting color: %1$s</string>
+    <string name="greeting_color_pick">Pick greeting color</string>
+    <string name="greeting_color_custom">Custom hex…</string>
+    <string name="greeting_color_default">Default</string>
+    <string name="greeting_color_invalid">Hex tidak valid (contoh #22D3EE)</string>
+    <string name="greeting_gradient">Gradient text</string>
+    <string name="greeting_gradient_state">Gradient text: %1$s</string>
     <string name="calendar_label">GTC CALENDAR</string>
     <string name="wallpaper_theme_default">Theme default</string>
     <string name="animations_state">Animations: %1$s</string>

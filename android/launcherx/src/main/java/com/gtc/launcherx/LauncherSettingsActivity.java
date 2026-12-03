@@ -32,6 +32,8 @@ public final class LauncherSettingsActivity extends Activity {
 
     static final String EXTRA_REORDER = "com.gtc.launcherx.extra.REORDER_FROM_SETTINGS";
     private static final int REQ_WALLPAPER = 731;
+    private static final String GREETING_COLOR_KEY = "greeting_color";
+    private static final String GREETING_GRADIENT_KEY = "greeting_gradient";
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
     private final TextView[] rowChoices = new TextView[4];
@@ -40,6 +42,9 @@ public final class LauncherSettingsActivity extends Activity {
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private TextView wallpaperChoice;
+    private TextView greetingColorChoice;
+    private TextView greetingGradientChoice;
+    private boolean greetingGradient;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
@@ -130,6 +135,16 @@ public final class LauncherSettingsActivity extends Activity {
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+        greetingColorChoice = findViewById(R.id.greetingColorChoice);
+        greetingColorChoice.setOnClickListener(v -> showGreetingColorPicker());
+        greetingGradientChoice = findViewById(R.id.greetingGradientChoice);
+        greetingGradient = choices.getBoolean(GREETING_GRADIENT_KEY, true);
+        greetingGradientChoice.setOnClickListener(v -> {
+            greetingGradient = !greetingGradient;
+            choices.edit().putBoolean(GREETING_GRADIENT_KEY, greetingGradient).apply();
+            changed();
+            refresh();
+        });
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
@@ -354,6 +369,88 @@ public final class LauncherSettingsActivity extends Activity {
      * A choice was saved. Home rebuilds when it next resumes because the change count moved, whether these
      * settings are left with Back or with the remote's Home button (which cancels the activity result).
      */
+
+    // ---- greeting color ----
+    private static final int[] GREETING_COLOR_PRESETS = {
+            0xFFFFFFFF, // putih
+            0xFF22D3EE, // cyan GTC
+            0xFF22C55E, // hijau GTC
+            0xFFF59E0B, // emas
+            0xFFEF4444, // merah
+            0xFFEC4899, // pink
+            0xFFA855F7, // ungu
+            0xFF3B82F6, // biru
+            0xFFF97316, // oranye
+            0xFFFFD700, // gold
+    };
+    private static final String[] GREETING_COLOR_NAMES = {
+            "Putih", "Cyan GTC", "Hijau GTC", "Emas", "Merah", "Pink", "Ungu", "Biru", "Oranye", "Gold"
+    };
+
+    private void showGreetingColorPicker() {
+        int current = choices.getInt(GREETING_COLOR_KEY, 0xFFFFFFFF);
+        int checked = -1;
+        for (int i = 0; i < GREETING_COLOR_PRESETS.length; i++) if (GREETING_COLOR_PRESETS[i] == current) checked = i;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.greeting_color_pick)
+                .setSingleChoiceItems(GREETING_COLOR_NAMES, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    applyGreetingColor(GREETING_COLOR_PRESETS[which]);
+                })
+                .setNeutralButton(R.string.greeting_color_custom, (d, w) -> showCustomGreetingColor())
+                .setPositiveButton(R.string.greeting_color_default, (d, w) -> resetGreetingColor())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showCustomGreetingColor() {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setHint("#RRGGBB");
+        input.setSingleLine(true);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        input.setPadding(pad, pad, pad, pad);
+        int current = choices.getInt(GREETING_COLOR_KEY, 0xFFFFFFFF);
+        input.setText(String.format("#%06X", current & 0xFFFFFF));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.greeting_color_custom)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    Integer parsed = parseColor(input.getText().toString().trim());
+                    if (parsed != null) applyGreetingColor(parsed);
+                    else Toast.makeText(this, R.string.greeting_color_invalid, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void applyGreetingColor(int color) {
+        choices.edit().putInt(GREETING_COLOR_KEY, color).apply();
+        changed();
+        refresh();
+    }
+
+    private void resetGreetingColor() {
+        choices.edit().remove(GREETING_COLOR_KEY).apply();
+        changed();
+        refresh();
+    }
+
+    private Integer parseColor(String raw) {
+        String s = raw.trim();
+        if (s.startsWith("#")) s = s.substring(1);
+        if (s.length() == 6) {
+            try { return 0xFF000000 | (int) Long.parseLong(s, 16); } catch (NumberFormatException ignored) { }
+        } else if (s.length() == 8) {
+            try { return (int) Long.parseLong(s, 16); } catch (NumberFormatException ignored) { }
+        }
+        return null;
+    }
+
+    private String colorName(int color) {
+        for (int i = 0; i < GREETING_COLOR_PRESETS.length; i++) if (GREETING_COLOR_PRESETS[i] == color) return GREETING_COLOR_NAMES[i];
+        return String.format("#%06X", color & 0xFFFFFF);
+    }
+
     private void changed() {
         setResult(RESULT_OK);
         choices.edit().putLong(Config.SETTINGS_REVISION_KEY,
@@ -391,6 +488,15 @@ public final class LauncherSettingsActivity extends Activity {
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
+        if (greetingColorChoice != null) {
+            int col = choices.getInt(GREETING_COLOR_KEY, 0xFFFFFFFF);
+            greetingColorChoice.setText(getString(R.string.greeting_color_state, colorName(col)));
+        }
+        if (greetingGradientChoice != null) {
+            greetingGradientChoice.setSelected(greetingGradient);
+            greetingGradientChoice.setText(getString(R.string.greeting_gradient_state,
+                    greetingGradient ? getString(R.string.on) : getString(R.string.off)));
+        }
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }

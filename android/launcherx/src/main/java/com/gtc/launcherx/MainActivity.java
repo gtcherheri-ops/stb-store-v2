@@ -275,6 +275,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private int greetingColor;
     /** Greeting text rendered as a GTC gradient instead of a flat color. */
     private boolean greetingGradient;
+    private boolean greetingColorCustom;
+    static final String GREETING_COLOR_KEY = "greeting_color";
+    static final String GREETING_GRADIENT_KEY = "greeting_gradient";
     private static final int[] GREETING_GRADIENT = {0xFF22D3EE, 0xFF22C55E, 0xFFFFFFFF, 0xFF22D3EE};
     /** The day the petal shower last played, so it greets the first Home of each day only. */
     private static LocalDate lastPetalShower;
@@ -551,8 +554,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
         clockRefresh = new ClockRefresh(clockBlock);
-        greetingColor = greeting.getCurrentTextColor();
-        greetingGradient = true; // GTC: sapaan berwarna gradien
+        SharedPreferences gprefs = getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+        int defaultGreetingColor = greeting.getCurrentTextColor();
+        greetingColor = gprefs.getInt(GREETING_COLOR_KEY, defaultGreetingColor);
+        greetingGradient = gprefs.getBoolean(GREETING_GRADIENT_KEY, true); // default: sapaan berwarna gradien
+        greetingColorCustom = gprefs.contains(GREETING_COLOR_KEY);
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
         // Keep the other header layouts as designed: their extra lines change the block's centre.
         if (!cfg.showGreeting && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
@@ -2830,7 +2836,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.setText(greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(greetingColor);
-            if (greetingGradient) applyGradientText(greeting, GREETING_GRADIENT);
+            if (greetingGradient) {
+                int[] grad = greetingColorCustom
+                        ? new int[]{greetingColor, 0xFFFFFFFF, greetingColor}
+                        : GREETING_GRADIENT;
+                applyGradientText(greeting, grad);
+            }
         }
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));

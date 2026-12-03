@@ -151,6 +151,18 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/greetingColorChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="18dp"
+            android:text="@string/greeting_color" />
+
+        <TextView
+            android:id="@+id/greetingGradientChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="7dp"
+            android:text="@string/greeting_gradient" />
+
+        <TextView
             android:id="@+id/defaultHomeChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="28dp"
