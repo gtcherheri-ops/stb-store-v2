@@ -209,16 +209,12 @@ class MainActivity : Activity() {
 
   private fun hardwareId(): String = DeviceIdentity.id(this)
 
-  private fun autoUpdateEnabled(): Boolean = prefs().getBoolean("autoUpdate", true)
-
   private fun daysLeft(): Long {
     val expires = prefs().getLong("expiresAt", 0L)
     return ceil((expires - System.currentTimeMillis()) / 86_400_000.0).toLong().coerceAtLeast(0)
   }
 
-  private fun baseStatus(): String =
-    "Masa aktif sisa ${daysLeft()} hari · " +
-      if (autoUpdateEnabled()) "Update otomatis aktif" else "Update otomatis nonaktif"
+  private fun baseStatus(): String = "Masa aktif sisa ${daysLeft()} hari"
 
   private fun networkNote(error: Exception): String {
     val message = error.message ?: ""
@@ -322,11 +318,11 @@ class MainActivity : Activity() {
           else -> "Semua terbaru · ${apps.size} di katalog"
         }
         status.text = if (offline) "Mode offline · ${baseStatus()}" else baseStatus()
-        if (!offline && updates > 0 && allowAutoUpdate && !autoUpdateEnabled()) {
-          Toast.makeText(this, "Ada $updates pembaruan di katalog", Toast.LENGTH_LONG).show()
+        if (!offline && updates > 0 && allowAutoUpdate) {
+          Toast.makeText(this, "Ada $updates pembaruan. Ketuk UPDATE untuk memasang.", Toast.LENGTH_LONG).show()
         }
       }
-      if (!offline && allowAutoUpdate && autoUpdateEnabled()) autoUpdate(apps)
+      // Auto-install dinonaktifkan: update hanya lewat tombol UPDATE manual.
     }.start()
   }
 
@@ -432,19 +428,7 @@ class MainActivity : Activity() {
     adapter.submit(data)
   }
 
-  private fun autoUpdate(apps: List<CatalogApp>) {
-    var updated = 0
-    for (app in apps) {
-      val latest = app.latest ?: continue
-      val installed = UpdateManager.installedCode(this, app.packageName)
-      if (installed > 0L && latest.versionCode > installed) {
-        if (UpdateManager.install(this, app, latest).startsWith("Menginstal")) updated++
-      }
-    }
-    if (updated > 0) {
-      runOnUiThread { status.text = "${baseStatus()} · $updated update dipasang" }
-    }
-  }
+  // autoUpdate dinonaktifkan: pemasangan update hanya manual lewat tombol UPDATE.
 
   private fun showDetail(app: CatalogApp) {
     val latest = app.latest
@@ -492,7 +476,6 @@ class MainActivity : Activity() {
   }
 
   private fun showMenu() {
-    val toggle = if (autoUpdateEnabled()) "nonaktif" else "aktif"
     val items = arrayOf(
       "Beranda",
       "Kategori",
@@ -506,7 +489,6 @@ class MainActivity : Activity() {
       "Panduan aktifkan ADB",
       "Opsi pengembang / ADB",
       "Login dan masa aktif",
-      "Update otomatis: ${if (autoUpdateEnabled()) "Aktif" else "Nonaktif"} (ketuk untuk $toggle)",
       "Unduh / Pasang banyak",
       "Pasang APK lokal",
       "Izin pasang APK",
@@ -550,12 +532,6 @@ class MainActivity : Activity() {
       label == "Opsi pengembang / ADB" ->
         openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, "Opsi pengembang")
       label == "Login dan masa aktif" -> loginDialog()
-      label.startsWith("Update otomatis") -> {
-        val next = !autoUpdateEnabled()
-        prefs().edit().putBoolean("autoUpdate", next).apply()
-        status.text = baseStatus()
-        Toast.makeText(this, "Update otomatis di${if (next) "aktifkan" else "nonaktifkan"}", Toast.LENGTH_SHORT).show()
-      }
       label == "Unduh / Pasang banyak" -> bulkUpdateDialog()
       label == "Pasang APK lokal" -> localApkDialog()
       label == "Izin pasang APK" -> installPermissionDialog()
@@ -893,7 +869,7 @@ class MainActivity : Activity() {
     AlertDialog.Builder(this)
       .setTitle("Tentang")
       .setMessage(
-        "GTC*APP*STORE 6.0\n" +
+        "GTC*APP*STORE 6.1\n" +
           "App store untuk Android TV / box.\n\n" +
           "Login, katalog bertanda tangan RSA, pasang APK, update otomatis, " +
           "katalog offline, dan 19 menu.",
