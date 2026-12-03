@@ -135,6 +135,8 @@ class LoginActivity : Activity() {
         null, android.graphics.Shader.TileMode.CLAMP
       )
       tv.invalidate()
+      tv.setShadowLayer(6f, 0f, 2f, 0x99000000.toInt())
+      tv.startAnimation(android.view.animation.AnimationUtils.loadAnimation(tv.context, com.stbstore.client.R.anim.anime_in))
     }
   }
 }
