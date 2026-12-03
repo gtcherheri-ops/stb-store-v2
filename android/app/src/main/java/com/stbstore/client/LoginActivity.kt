@@ -124,7 +124,6 @@ class LoginActivity : Activity() {
       }
     }.start()
   }
-}
 
   private fun applyGradientToBrand(id: Int) {
     val tv = findViewById<TextView>(id) ?: return
@@ -138,4 +137,4 @@ class LoginActivity : Activity() {
       tv.invalidate()
     }
   }
-
+}

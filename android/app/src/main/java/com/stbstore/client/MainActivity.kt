@@ -882,7 +882,6 @@ class MainActivity : Activity() {
   companion object {
     private const val ACTION_INSTALL = "com.stbstore.client.INSTALL_RESULT"
   }
-}
 
   private fun applyGradientToBrand(id: Int) {
     val tv = findViewById<android.widget.TextView>(id) ?: return
@@ -896,4 +895,4 @@ class MainActivity : Activity() {
       tv.invalidate()
     }
   }
-
+}
