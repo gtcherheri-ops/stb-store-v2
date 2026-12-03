@@ -49,4 +49,5 @@ jobs:
             android/stbinfo/build/outputs/apk/debug/stbinfo-debug.apk
             android/launcherx/build/outputs/apk/debug/launcherx-debug.apk
             android/launcherx6/build/outputs/apk/debug/launcherx6-debug.apk
+            android/appstorex/build/outputs/apk/debug/appstorex-debug.apk
           if-no-files-found: error
