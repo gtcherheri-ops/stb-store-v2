@@ -501,9 +501,21 @@ class MainActivity : Activity() {
       "Tentang",
     )
 
+    val adapter = object : android.widget.ArrayAdapter<String>(
+      this, android.R.layout.simple_list_item_1, items
+    ) {
+      override fun getView(position: Int, convertView: android.view.View?, parent: android.view.ViewGroup): android.view.View {
+        val v = super.getView(position, convertView, parent)
+        (v as? android.widget.TextView)?.apply {
+          textSize = 12f
+          setPadding(paddingLeft, (8 * resources.displayMetrics.density).toInt(), paddingRight, (8 * resources.displayMetrics.density).toInt())
+        }
+        return v
+      }
+    }
     AlertDialog.Builder(this)
       .setTitle("Menu GTC*APP*STORE")
-      .setItems(items) { _, which -> handleMenu(items[which]) }
+      .setAdapter(adapter) { _, which -> handleMenu(items[which]) }
       .show()
   }
 

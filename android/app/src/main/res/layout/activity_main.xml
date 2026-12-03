@@ -55,7 +55,7 @@
       android:layout_marginTop="32dp"
       android:text="MENU"
       android:textColor="#6C7AA3"
-      android:textSize="13sp"
+      android:textSize="10sp"
       android:textStyle="bold" />
 
     <Button
