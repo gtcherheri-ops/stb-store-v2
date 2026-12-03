@@ -82,9 +82,9 @@ public class LauncherActivity extends Activity {
   private static final class Holder {
     final ImageView icon;
     final TextView label;
-    final ImageView star;
+    final TextView star;
 
-    Holder(ImageView icon, TextView label, ImageView star) {
+    Holder(ImageView icon, TextView label, TextView star) {
       this.icon = icon;
       this.label = label;
       this.star = star;
