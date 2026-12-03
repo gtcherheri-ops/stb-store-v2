@@ -77,6 +77,7 @@ class MainActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContentView(R.layout.activity_main)
+    applyGradientToBrand(com.stbstore.client.R.id.brandTitle)
 
     status = findViewById(R.id.status)
     updateInfo = findViewById(R.id.updateInfo)
@@ -882,3 +883,17 @@ class MainActivity : Activity() {
     private const val ACTION_INSTALL = "com.stbstore.client.INSTALL_RESULT"
   }
 }
+
+  private fun applyGradientToBrand(id: Int) {
+    val tv = findViewById<android.widget.TextView>(id) ?: return
+    tv.post {
+      val w = (tv.width - tv.paddingLeft - tv.paddingRight).coerceAtLeast(1).toFloat()
+      tv.paint.shader = android.graphics.LinearGradient(
+        0f, 0f, w, 0f,
+        intArrayOf(0xFF22D3EE.toInt(), 0xFF22C55E.toInt(), 0xFFFFFFFF.toInt(), 0xFF22D3EE.toInt()),
+        null, android.graphics.Shader.TileMode.CLAMP
+      )
+      tv.invalidate()
+    }
+  }
+

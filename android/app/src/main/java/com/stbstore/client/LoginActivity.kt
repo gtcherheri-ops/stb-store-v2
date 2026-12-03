@@ -19,6 +19,8 @@ class LoginActivity : Activity() {
     super.onCreate(savedInstanceState)
     setContentView(R.layout.activity_login)
 
+    applyGradientToBrand(R.id.loginBrand)
+
     codeInput = findViewById(R.id.code)
     message = findViewById(R.id.message)
 
@@ -123,3 +125,17 @@ class LoginActivity : Activity() {
     }.start()
   }
 }
+
+  private fun applyGradientToBrand(id: Int) {
+    val tv = findViewById<TextView>(id) ?: return
+    tv.post {
+      val w = (tv.width - tv.paddingLeft - tv.paddingRight).coerceAtLeast(1).toFloat()
+      tv.paint.shader = android.graphics.LinearGradient(
+        0f, 0f, w, 0f,
+        intArrayOf(0xFF22D3EE.toInt(), 0xFF22C55E.toInt(), 0xFFFFFFFF.toInt(), 0xFF22D3EE.toInt()),
+        null, android.graphics.Shader.TileMode.CLAMP
+      )
+      tv.invalidate()
+    }
+  }
+
