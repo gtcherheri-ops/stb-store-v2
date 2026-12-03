@@ -20,8 +20,8 @@ android {
     applicationId = "com.gtc.launcherx"
     minSdk = 21
     targetSdk = 29
-    versionCode = 3
-    versionName = "1.2-lite"
+    versionCode = 4
+    versionName = "1.3-lite-3d"
   }
 
   buildTypes {
