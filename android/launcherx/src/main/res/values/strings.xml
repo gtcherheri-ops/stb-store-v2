@@ -4,6 +4,7 @@
     <string name="brand">GTC*APP*STORE</string>
     <string name="tagline">Launcher 3D ringan untuk Android TV / STB</string>
     <string name="choose_app">Pilih aplikasi</string>
+    <string name="search_apps">Cari aplikasi…</string>
     <string name="open_store">Buka Toko</string>
     <string name="home_settings">Atur HOME</string>
     <string name="stb_settings">Pengaturan STB</string>
@@ -15,6 +16,8 @@
     <string name="set_date">Tanggal &amp; Waktu</string>
     <string name="set_all">Semua Pengaturan</string>
     <string name="change_wallpaper">Ubah Wallpaper</string>
+    <string name="clear_favorites">Hapus semua favorit</string>
+    <string name="dock_empty">Tahan app untuk jadi favorit di sini</string>
     <string name="wall_default">Default GTC</string>
     <string name="wall_navy">Navy Gelap</string>
     <string name="wall_purple">Ungu</string>

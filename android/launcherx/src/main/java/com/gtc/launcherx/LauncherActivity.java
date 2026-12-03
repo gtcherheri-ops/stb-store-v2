@@ -17,15 +17,20 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -35,7 +40,10 @@ import android.widget.Toast;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 public class LauncherActivity extends Activity {
   private static final String STORE_PACKAGE = "com.stbstore.client";
@@ -43,38 +51,50 @@ public class LauncherActivity extends Activity {
   private static final String PREF_HINT = "hintShown";
   private static final String PREF_WALL_MODE = "wallpaper_mode";
   private static final String PREF_WALL_URI = "wallpaper_uri";
+  private static final String PREF_FAVORITES = "favorites";
   private static final int REQ_WALLPAPER = 701;
 
   private GridView grid;
+  private EditText search;
+  private LinearLayout dock;
   private ImageView wallpaperView;
   private View wallpaperScrim;
   private final List<AppInfo> apps = new ArrayList<>();
+  private final List<AppInfo> visible = new ArrayList<>();
+  private final Set<String> favorites = new HashSet<>();
+  private AppAdapter adapter;
+  private DockAdapter dockAdapter;
 
   private static final class AppInfo {
     final String label;
     final String packageName;
     final String className;
+    final String key;
 
     AppInfo(String label, String packageName, String className) {
       this.label = label;
       this.packageName = packageName;
       this.className = className;
+      this.key = packageName + "/" + className;
     }
   }
 
   private static final class Holder {
     final ImageView icon;
     final TextView label;
+    final ImageView star;
 
-    Holder(ImageView icon, TextView label) {
+    Holder(ImageView icon, TextView label, ImageView star) {
       this.icon = icon;
       this.label = label;
+      this.star = star;
     }
   }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    loadFavorites();
     setContentView(buildUi());
     applyWallpaper();
     showHintOnce();
@@ -123,39 +143,94 @@ public class LauncherActivity extends Activity {
       LinearLayout.LayoutParams.WRAP_CONTENT
     ));
 
+    search = new EditText(this);
+    search.setHint(R.string.search_apps);
+    search.setHintTextColor(Color.parseColor("#94A3B8"));
+    search.setTextColor(Color.WHITE);
+    search.setSingleLine(true);
+    search.setBackground(searchBackground());
+    search.setPadding(dp(14), dp(10), dp(14), dp(10));
+    search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+    LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+      LinearLayout.LayoutParams.MATCH_PARENT,
+      LinearLayout.LayoutParams.WRAP_CONTENT
+    );
+    searchParams.topMargin = dp(12);
+    left.addView(search, searchParams);
+    search.addTextChangedListener(new TextWatcher() {
+      @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+      @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+      @Override public void afterTextChanged(Editable s) { filterApps(); }
+    });
+
     TextView section = new TextView(this);
     section.setText(R.string.choose_app);
     section.setTextColor(Color.parseColor("#22D3EE"));
-    section.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+    section.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
     section.setTypeface(null, Typeface.BOLD);
     LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.WRAP_CONTENT,
       LinearLayout.LayoutParams.WRAP_CONTENT
     );
-    sectionParams.topMargin = dp(14);
-    sectionParams.bottomMargin = dp(8);
+    sectionParams.topMargin = dp(10);
+    sectionParams.bottomMargin = dp(6);
     left.addView(section, sectionParams);
 
     grid = new GridView(this);
     grid.setNumColumns(GridView.AUTO_FIT);
-    grid.setColumnWidth(dp(120));
-    grid.setHorizontalSpacing(dp(10));
-    grid.setVerticalSpacing(dp(10));
+    grid.setColumnWidth(dp(112));
+    grid.setHorizontalSpacing(dp(8));
+    grid.setVerticalSpacing(dp(8));
     grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
     grid.setGravity(Gravity.CENTER);
     grid.setSelector(android.R.color.transparent);
     grid.setCacheColorHint(Color.TRANSPARENT);
+    adapter = new AppAdapter(false);
+    grid.setAdapter(adapter);
+    grid.setOnItemClickListener((parent, v, pos, id) -> launch(visible.get(pos)));
     left.addView(grid, new LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.MATCH_PARENT,
       0,
       1f
     ));
 
+    dock = new LinearLayout(this);
+    dock.setOrientation(LinearLayout.HORIZONTAL);
+    dock.setGravity(Gravity.CENTER_VERTICAL);
+    dock.setBackground(dockBackground());
+    dock.setPadding(dp(8), dp(6), dp(8), dp(6));
+    LinearLayout.LayoutParams dockParams = new LinearLayout.LayoutParams(
+      LinearLayout.LayoutParams.MATCH_PARENT,
+      LinearLayout.LayoutParams.WRAP_CONTENT
+    );
+    dockParams.topMargin = dp(10);
+    left.addView(dock, dockParams);
+
+    HorizontalScrollView dockScroll = new HorizontalScrollView(this);
+    dockScroll.setHorizontalScrollBarEnabled(false);
+    dock.addView(dockScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+    LinearLayout dockItems = new LinearLayout(this);
+    dockItems.setOrientation(LinearLayout.HORIZONTAL);
+    dockItems.setGravity(Gravity.CENTER_VERTICAL);
+    dockScroll.addView(dockItems, new HorizontalScrollView.LayoutParams(
+      HorizontalScrollView.LayoutParams.WRAP_CONTENT,
+      HorizontalScrollView.LayoutParams.WRAP_CONTENT
+    ));
+    dockAdapter = new DockAdapter(dockItems);
+
+    Button storeDock = actionButton(getString(R.string.open_store), "#22D3EE", this::openStore, 12);
+    dock.addView(storeDock, new LinearLayout.LayoutParams(
+      LinearLayout.LayoutParams.WRAP_CONTENT,
+      LinearLayout.LayoutParams.WRAP_CONTENT
+    ));
+
     main.addView(buildSettingsPanel(), new LinearLayout.LayoutParams(
-      dp(230),
+      dp(220),
       LinearLayout.LayoutParams.MATCH_PARENT
     ));
 
+    refreshDock();
     return root;
   }
 
@@ -272,6 +347,7 @@ public class LauncherActivity extends Activity {
     list.addView(divider, divParams);
 
     addSettingButton(list, R.string.change_wallpaper, this::showWallpaperDialog);
+    addSettingButton(list, R.string.clear_favorites, this::clearFavorites);
 
     return panel;
   }
@@ -295,10 +371,14 @@ public class LauncherActivity extends Activity {
   }
 
   private Button actionButton(String text, String color, Runnable action) {
+    return actionButton(text, color, action, 13);
+  }
+
+  private Button actionButton(String text, String color, Runnable action, int textSize) {
     Button b = new Button(this);
     b.setText(text);
     b.setTextColor(Color.parseColor("#0B1026"));
-    b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+    b.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize);
     b.setAllCaps(false);
     b.setMinWidth(dp(110));
     b.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -323,22 +403,86 @@ public class LauncherActivity extends Activity {
     return g;
   }
 
-  private void loadApps() {
-    Intent intent = new Intent(Intent.ACTION_MAIN);
-    intent.addCategory(Intent.CATEGORY_LAUNCHER);
-    List<ResolveInfo> resolved = getPackageManager().queryIntentActivities(intent, 0);
+  private GradientDrawable searchBackground() {
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(Color.parseColor("#22FFFFFF"));
+    g.setCornerRadius(dp(10));
+    g.setStroke(dp(1), Color.parseColor("#44FFFFFF"));
+    return g;
+  }
 
+  private GradientDrawable dockBackground() {
+    GradientDrawable g = new GradientDrawable();
+    g.setColor(Color.parseColor("#CC111827"));
+    g.setCornerRadius(dp(14));
+    g.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
+    return g;
+  }
+
+  private void loadApps() {
     apps.clear();
+    Set<String> seen = new HashSet<>();
+    collectApps(Intent.CATEGORY_LAUNCHER, seen);
+    collectApps(Intent.CATEGORY_LEANBACK_LAUNCHER, seen);
+    Collections.sort(apps, (a, b) -> a.label.compareToIgnoreCase(b.label));
+    filterApps();
+    refreshDock();
+  }
+
+  private void collectApps(String category, Set<String> seen) {
+    Intent intent = new Intent(Intent.ACTION_MAIN);
+    intent.addCategory(category);
+    List<ResolveInfo> resolved = getPackageManager().queryIntentActivities(intent, 0);
     for (ResolveInfo info : resolved) {
       String packageName = info.activityInfo.applicationInfo.packageName;
       if (packageName.equals(getPackageName())) continue;
+      if (!seen.add(packageName)) continue;
       CharSequence labelValue = info.loadLabel(getPackageManager());
       String label = labelValue == null ? "" : labelValue.toString().trim();
       if (label.isEmpty()) label = info.activityInfo.name;
       apps.add(new AppInfo(label, packageName, info.activityInfo.name));
     }
-    Collections.sort(apps, (a, b) -> a.label.compareToIgnoreCase(b.label));
-    grid.setAdapter(new AppAdapter(apps));
+  }
+
+  private void filterApps() {
+    String query = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.getDefault());
+    visible.clear();
+    for (AppInfo app : apps) {
+      if (query.isEmpty() || app.label.toLowerCase(Locale.getDefault()).contains(query)
+        || app.packageName.toLowerCase(Locale.getDefault()).contains(query)) {
+        visible.add(app);
+      }
+    }
+    if (adapter != null) adapter.notifyDataSetChanged();
+  }
+
+  private void loadFavorites() {
+    Set<String> saved = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getStringSet(PREF_FAVORITES, new HashSet<>());
+    if (saved != null) favorites.addAll(saved);
+  }
+
+  private void saveFavorites() {
+    getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putStringSet(PREF_FAVORITES, favorites).apply();
+  }
+
+  private void toggleFavorite(AppInfo app) {
+    if (favorites.contains(app.key)) favorites.remove(app.key);
+    else favorites.add(app.key);
+    saveFavorites();
+    if (adapter != null) adapter.notifyDataSetChanged();
+    refreshDock();
+  }
+
+  private void clearFavorites() {
+    favorites.clear();
+    saveFavorites();
+    refreshDock();
+    if (adapter != null) adapter.notifyDataSetChanged();
+  }
+
+  private void refreshDock() {
+    if (dockAdapter == null) return;
+    dockAdapter.refresh();
   }
 
   private void openStore() {
@@ -471,8 +615,7 @@ public class LauncherActivity extends Activity {
     }
 
     if (mode.startsWith("preset:")) {
-      String name = mode.substring("preset:".length());
-      applyPreset(name);
+      applyPreset(mode.substring("preset:".length()));
     } else {
       applyPreset("default");
     }
@@ -575,42 +718,59 @@ public class LauncherActivity extends Activity {
   }
 
   private final class AppAdapter extends BaseAdapter {
-    private final List<AppInfo> items;
+    private final boolean dockMode;
 
-    AppAdapter(List<AppInfo> items) {
-      this.items = items;
+    AppAdapter(boolean dockMode) {
+      this.dockMode = dockMode;
     }
 
-    @Override
-    public int getCount() {
-      return items.size();
-    }
+    @Override public int getCount() { return dockMode ? favorites.size() : visible.size(); }
 
-    @Override
-    public Object getItem(int position) {
-      return items.get(position);
-    }
+    @Override public Object getItem(int position) { return null; }
 
-    @Override
-    public long getItemId(int position) {
-      return position;
-    }
+    @Override public long getItemId(int position) { return position; }
 
-    @Override
-    public View getView(int position, View convertView, ViewGroup parent) {
+    @Override public View getView(int position, View convertView, ViewGroup parent) {
+      AppInfo app;
+      if (dockMode) {
+        List<AppInfo> favApps = new ArrayList<>();
+        for (AppInfo candidate : apps) {
+          if (favorites.contains(candidate.key)) favApps.add(candidate);
+        }
+        if (position >= favApps.size()) return new View(LauncherActivity.this);
+        app = favApps.get(position);
+      } else {
+        if (position >= visible.size()) return new View(LauncherActivity.this);
+        app = visible.get(position);
+      }
+
       View view = convertView;
       Holder holder;
       if (view == null) {
         LinearLayout cell = new LinearLayout(LauncherActivity.this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
-        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        cell.setPadding(dp(5), dp(9), dp(5), dp(9));
         cell.setFocusable(true);
         cell.setBackground(itemBackground());
 
+        FrameLayout iconWrap = new FrameLayout(LauncherActivity.this);
         ImageView icon = new ImageView(LauncherActivity.this);
         icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        cell.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        iconWrap.addView(icon, new FrameLayout.LayoutParams(dp(50), dp(50)));
+
+        TextView star = new TextView(LauncherActivity.this);
+        star.setText("\u2605");
+        star.setTextColor(Color.parseColor("#FBBF24"));
+        star.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        star.setVisibility(View.GONE);
+        FrameLayout.LayoutParams starParams = new FrameLayout.LayoutParams(
+          FrameLayout.LayoutParams.WRAP_CONTENT,
+          FrameLayout.LayoutParams.WRAP_CONTENT,
+          Gravity.TOP | Gravity.END
+        );
+        iconWrap.addView(star, starParams);
+        cell.addView(iconWrap, new LinearLayout.LayoutParams(dp(50), dp(50)));
 
         TextView label = new TextView(LauncherActivity.this);
         label.setGravity(Gravity.CENTER);
@@ -618,30 +778,74 @@ public class LauncherActivity extends Activity {
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         label.setMaxLines(2);
         label.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
           LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        lp.topMargin = dp(6);
-        cell.addView(label, lp);
+        labelParams.topMargin = dp(5);
+        cell.addView(label, labelParams);
 
-        holder = new Holder(icon, label);
+        holder = new Holder(icon, label, star);
         cell.setTag(holder);
         view = cell;
       } else {
         holder = (Holder) view.getTag();
       }
 
-      AppInfo app = items.get(position);
       try {
         holder.icon.setImageDrawable(getPackageManager().getApplicationIcon(app.packageName));
       } catch (Exception e) {
         holder.icon.setImageResource(android.R.drawable.sym_def_app_icon);
       }
       holder.label.setText(app.label);
+      holder.star.setVisibility(favorites.contains(app.key) ? View.VISIBLE : View.GONE);
       view.setContentDescription(app.label);
       view.setOnClickListener(v -> launch(app));
+      view.setOnLongClickListener(v -> {
+        toggleFavorite(app);
+        Toast.makeText(LauncherActivity.this,
+          favorites.contains(app.key) ? "Ditambah ke favorit" : "Dihapus dari favorit",
+          Toast.LENGTH_SHORT).show();
+        return true;
+      });
+      if (dockMode) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(82), LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.rightMargin = dp(6);
+        view.setLayoutParams(p);
+      }
       return view;
+    }
+  }
+
+  private final class DockAdapter {
+    private final LinearLayout container;
+
+    DockAdapter(LinearLayout container) {
+      this.container = container;
+    }
+
+    void refresh() {
+      container.removeAllViews();
+      List<AppInfo> favApps = new ArrayList<>();
+      for (AppInfo app : apps) {
+        if (favorites.contains(app.key)) favApps.add(app);
+      }
+      if (favApps.isEmpty()) {
+        TextView empty = new TextView(LauncherActivity.this);
+        empty.setText(R.string.dock_empty);
+        empty.setTextColor(Color.parseColor("#94A3B8"));
+        empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        container.addView(empty, new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.WRAP_CONTENT,
+          LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+        return;
+      }
+      AppAdapter local = new AppAdapter(true);
+      for (int i = 0; i < favApps.size(); i++) {
+        View v = local.getView(i, null, container);
+        container.addView(v);
+      }
     }
   }
 }
