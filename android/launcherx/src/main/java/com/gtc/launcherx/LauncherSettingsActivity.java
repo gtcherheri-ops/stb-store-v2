@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -15,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,6 +31,7 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     static final String EXTRA_REORDER = "com.gtc.launcherx.extra.REORDER_FROM_SETTINGS";
+    private static final int REQ_WALLPAPER = 731;
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
     private final TextView[] rowChoices = new TextView[4];
@@ -190,17 +195,23 @@ public final class LauncherSettingsActivity extends Activity {
         // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
         File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
         if (single != null && single.isFile()) images.add(0, single);
-        String[] labels = new String[images.size() + 1];
-        for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
-        labels[images.size()] = getString(R.string.wallpaper_none);
+        int count = images.size();
+        String[] labels = new String[count + 2];
+        for (int i = 0; i < count; i++) labels[i] = images.get(i).getName();
+        labels[count] = getString(R.string.wallpaper_pick);
+        labels[count + 1] = getString(R.string.wallpaper_none);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        int checked = "none".equals(current) ? images.size()
+        int checked = "none".equals(current) ? count + 1
                 : indexOf(images, current);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.wallpaper_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
-                    if (which == images.size()) {
+                    if (which == count) {
+                        pickWallpaperFromStorage();
+                        return;
+                    }
+                    if (which == count + 1) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
                     } else {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY,
@@ -217,6 +228,70 @@ public final class LauncherSettingsActivity extends Activity {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /** Pilih gambar dari HP/flashdisk: disalin ke folder wallpaper launcher, lalu dipakai Home. */
+    private void pickWallpaperFromStorage() {
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+        } else {
+            intent = new Intent(Intent.ACTION_GET_CONTENT);
+        }
+        intent.setType("image/*");
+        try {
+            startActivityForResult(Intent.createChooser(intent, getString(R.string.wallpaper_label)), REQ_WALLPAPER);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.wallpaper_pick_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_WALLPAPER || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        File dir = Config.dir(this);
+        File folder = dir == null ? null : new File(dir, "wallpapers");
+        if (folder == null || (!folder.isDirectory() && !folder.mkdirs())) {
+            Toast.makeText(this, R.string.wallpaper_pick_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String name = "pilihan-" + System.currentTimeMillis() + ".jpg";
+        File target = new File(folder, name);
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) throw new java.io.IOException("stream");
+            out = new FileOutputStream(target);
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                total += read;
+                if (total > 15L * 1024L * 1024L) throw new java.io.IOException("too big");
+                out.write(buffer, 0, read);
+            }
+        } catch (Exception e) {
+            target.delete();
+            Toast.makeText(this, R.string.wallpaper_pick_failed, Toast.LENGTH_LONG).show();
+            return;
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception ignored) { }
+            try { if (out != null) out.close(); } catch (Exception ignored) { }
+        }
+        if (target.length() <= 0) {
+            target.delete();
+            Toast.makeText(this, R.string.wallpaper_pick_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, name).apply();
+        changed();
+        Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
+        refresh();
     }
 
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */

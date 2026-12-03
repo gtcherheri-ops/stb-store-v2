@@ -52,6 +52,7 @@ import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -82,6 +83,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
@@ -214,6 +216,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** config.xml inputs_cec_state_only: only CEC device rows show a connection state, bare HDMI ports none. */
     private boolean inputsCecStateOnly;
     private boolean shamsi;
+    /** Widget live kalender GTC: jam berjalan dan kalender bulan ini di bawah sapaan. */
+    private View calendarWidget;
+    private TextView calendarClock, calendarDate, calendarDay, calendarMonth, calendarGrid;
+    private final Runnable calendarTick = new Runnable() {
+        @Override
+        public void run() {
+            updateCalendar();
+            handler.postDelayed(this, 1_000L);
+        }
+    };
     /** greeting_name: said after the greeting, which is shown in capitals. */
     private String greetingName = "";
     /** Optional time-of-day backdrop (config.xml, sky_intensity); 0 keeps it hidden. */
@@ -546,6 +558,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // still follows the dock.
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
         greeting = findViewById(R.id.greeting);
+        calendarWidget = findViewById(R.id.calendarWidget);
+        calendarClock = findViewById(R.id.calendarClock);
+        calendarDate = findViewById(R.id.calendarDate);
+        calendarDay = findViewById(R.id.calendarDay);
+        calendarMonth = findViewById(R.id.calendarMonth);
+        calendarGrid = findViewById(R.id.calendarGrid);
+        // Baris tambahan di bawah dock mengurangi ruang kosong di atas; sembunyikan widget agar tidak menimpa grid.
+        if (cfg.rowsBelowDock > 0 || cfg.singleRow) calendarWidget.setVisibility(View.GONE);
+        updateCalendar();
         clockBlock = findViewById(R.id.leftBlock);
         clockRefresh = new ClockRefresh(clockBlock);
         greetingColor = greeting.getCurrentTextColor();
@@ -1101,6 +1122,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         updateClockVisibility();
         clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
+        handler.removeCallbacks(calendarTick);
+        calendarTick.run();
         tileRefresh.onStart();
     }
 
@@ -1357,6 +1380,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         started = false;
         unregisterReceiver(timeReceiver);
         clockRefresh.stop();
+        handler.removeCallbacks(calendarTick);
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
@@ -2766,6 +2790,57 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         } else {
             handler.postDelayed(clockCheck, 1_000L);
         }
+    }
+
+    /** Jam live + kalender bulan ini; dipanggil tiap detik selama Home tampil. */
+    private void updateCalendar() {
+        if (calendarWidget == null || calendarWidget.getVisibility() != View.VISIBLE) return;
+        Calendar now = Calendar.getInstance();
+        if (calendarClock != null) calendarClock.setText(String.format(Locale.US, "%02d:%02d:%02d",
+                now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), now.get(Calendar.SECOND)));
+        if (calendarDate != null) calendarDate.setText(String.format(Locale.US, "%d", now.get(Calendar.DAY_OF_MONTH)));
+        if (calendarDay != null) calendarDay.setText(new SimpleDateFormat("EEEE", Locale.getDefault()).format(now.getTime()));
+        if (calendarMonth != null) calendarMonth.setText(new SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(now.getTime()));
+        if (calendarGrid == null) return;
+        String[] head = {"M", "S", "S", "R", "K", "J", "S"};
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < head.length; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(String.format(Locale.US, "%2s", head[i]));
+        }
+        sb.append('\n');
+        Calendar month = (Calendar) now.clone();
+        month.set(Calendar.DAY_OF_MONTH, 1);
+        int offset = month.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY;
+        int days = month.getActualMaximum(Calendar.DAY_OF_MONTH);
+        int today = now.get(Calendar.DAY_OF_MONTH);
+        int cell = 0;
+        int todayStart = -1, todayEnd = -1;
+        for (int i = 0; i < offset; i++) {
+            if (cell > 0) sb.append(' ');
+            sb.append("  ");
+            cell++;
+        }
+        for (int day = 1; day <= days; day++) {
+            if (cell > 0) sb.append(' ');
+            int start = sb.length();
+            sb.append(String.format(Locale.US, "%2d", day));
+            if (day == today) {
+                todayStart = start;
+                todayEnd = sb.length();
+            }
+            cell++;
+            if (cell == 7) {
+                sb.append('\n');
+                cell = 0;
+            }
+        }
+        SpannableString text = new SpannableString(sb.toString());
+        if (todayStart >= 0) {
+            text.setSpan(new ForegroundColorSpan(0xFF22D3EE), todayStart, todayEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new StyleSpan(Typeface.BOLD), todayStart, todayEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        calendarGrid.setText(text);
     }
 
     private void updateGreeting() {
