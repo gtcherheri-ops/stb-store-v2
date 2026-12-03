@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="LauncherTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@drawable/bg_gradient</item>
-        <item name="android:colorForeground">@color/white</item>
+        <item name="android:windowBackground">#0B1026</item>
+        <item name="android:colorForeground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowFullscreen">false</item>
     </style>
 </resources>

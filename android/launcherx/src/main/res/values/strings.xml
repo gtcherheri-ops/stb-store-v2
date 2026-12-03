@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GTC Launcher X</string>
-    <string name="tagline">Launcher alternatif untuk STB / Android TV</string>
+    <string name="app_name">GTC Launcher Lite</string>
+    <string name="brand">GTC*APP*STORE</string>
+    <string name="tagline">Launcher ringan untuk Android TV / STB</string>
     <string name="choose_app">Pilih aplikasi</string>
-    <string name="open_store">Buka GTC*APP*STORE</string>
+    <string name="open_store">Buka Toko</string>
     <string name="home_settings">Atur HOME</string>
-    <string name="hint_title">Cara jadikan HOME default</string>
-    <string name="hint_body">Tekan tombol HOME di remote, lalu pilih GTC Launcher X dan pilih "Selalu".\n\nKalau tidak muncul: buka Settings → Apps → launcher lama → Clear defaults, lalu tekan HOME lagi.</string>
+    <string name="hint_title">Jadikan HOME default</string>
+    <string name="hint_body">Tekan HOME di remote, pilih GTC Launcher Lite, lalu pilih \"Selalu\".\n\nKalau belum muncul, hapus default launcher lama lewat Settings → Apps.</string>
     <string name="hint_ok">Mengerti</string>
-    <string name="store_missing">GTC*APP*STORE belum terpasang. Membuka browser…</string>
+    <string name="store_missing">GTC*APP*STORE belum terpasang</string>
 </resources>
