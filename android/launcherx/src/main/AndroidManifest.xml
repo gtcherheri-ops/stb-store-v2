@@ -104,6 +104,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- GTC: juga daftar sebagai app biasa supaya tombol "Buka" di GTC*APP*STORE dan app list
+                 launcher lain bisa membukanya (getLaunchIntentForPackage butuh CATEGORY_LAUNCHER). -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
 
         <activity
