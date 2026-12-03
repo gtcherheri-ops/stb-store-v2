@@ -108,7 +108,7 @@ public class LauncherActivity extends Activity {
       LinearLayout.LayoutParams.WRAP_CONTENT
     ));
 
-    LinearLayout titleParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+    LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
     titleParams.setMargins(dp(12), 0, dp(12), 0);
     header.addView(titleBox, titleParams);
 
@@ -134,7 +134,7 @@ public class LauncherActivity extends Activity {
     homeButton.setBackgroundColor(Color.parseColor("#FB923C"));
     homeButton.setOnClickListener(v -> openHomeSettings());
 
-    LinearLayout homeParams = new LinearLayout.LayoutParams(
+    LinearLayout.LayoutParams homeParams = new LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.WRAP_CONTENT,
       LinearLayout.LayoutParams.WRAP_CONTENT
     );
