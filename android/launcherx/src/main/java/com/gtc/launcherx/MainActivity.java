@@ -273,6 +273,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private BellDrawable bell;
     private MarigoldDrawable marigold;
     private int greetingColor;
+    /** Greeting text rendered as a GTC gradient instead of a flat color. */
+    private boolean greetingGradient;
+    private static final int[] GREETING_GRADIENT = {0xFF22D3EE, 0xFF22C55E, 0xFFFFFFFF, 0xFF22D3EE};
     /** The day the petal shower last played, so it greets the first Home of each day only. */
     private static LocalDate lastPetalShower;
     /** boot_to_live_tv: open the Live TV app on the first Home of each boot. */
@@ -549,6 +552,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         clockBlock = findViewById(R.id.leftBlock);
         clockRefresh = new ClockRefresh(clockBlock);
         greetingColor = greeting.getCurrentTextColor();
+        greetingGradient = true; // GTC: sapaan berwarna gradien
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
         // Keep the other header layouts as designed: their extra lines change the block's centre.
         if (!cfg.showGreeting && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
@@ -2768,7 +2772,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    /** Render a TextView's text as a horizontal color gradient (keeps it readable). */
+    private void applyGradientText(android.widget.TextView tv, int[] colors) {
+        tv.setTextColor(0xFFFFFFFF);
+        tv.post(() -> {
+            int w = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
+            if (w <= 0) w = 1;
+            android.graphics.Shader shader = new android.graphics.LinearGradient(
+                    0, 0, w, 0, colors, null, android.graphics.Shader.TileMode.CLAMP);
+            tv.getPaint().setShader(shader);
+            tv.invalidate();
+        });
+    }
+
     private void updateGreeting() {
+        greeting.getPaint().setShader(null);
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         int res;
         // Locale-specific day parts (app language on Android 13+).
@@ -2812,6 +2830,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.setText(greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(greetingColor);
+            if (greetingGradient) applyGradientText(greeting, GREETING_GRADIENT);
         }
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));
