@@ -48,7 +48,9 @@ public class MainActivity extends Activity {
     }
 
     private void openGtc() {
-        Intent intent = getPackageManager().getLaunchIntentForPackage(GuardService.TARGET);
+        String target = GuardService.target != null ? GuardService.target : installedTarget();
+        if (target == null) return;
+        Intent intent = getPackageManager().getLaunchIntentForPackage(target);
         if (intent != null) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
@@ -72,9 +74,18 @@ public class MainActivity extends Activity {
         status.setText(enabled
                 ? (GuardService.connected ? "Status: AKTIF ✓ (service jalan)" : "Status: aktif, service belum jalan")
                 : "Status: belum aktif");
-        detail.setText("Terakhir terdeteksi: " + GuardService.lastEvent
+        String target = GuardService.target != null ? GuardService.target : installedTarget();
+        detail.setText("Target: " + (target == null ? "belum ketemu (GTC belum terinstall?)" : target)
+                + "\nTerakhir terdeteksi: " + GuardService.lastEvent
                 + "\nJumlah GTC dibawa ke depan: " + GuardService.launches);
         logView.setText(readLog());
+    }
+
+    private String installedTarget() {
+        for (String pkg : GuardService.TARGETS) {
+            if (getPackageManager().getLaunchIntentForPackage(pkg) != null) return pkg;
+        }
+        return null;
     }
 
     private String readLog() {

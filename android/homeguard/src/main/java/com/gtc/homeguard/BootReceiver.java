@@ -15,7 +15,11 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
-        Intent launch = context.getPackageManager().getLaunchIntentForPackage(GuardService.TARGET);
+        Intent launch = null;
+        for (String pkg : GuardService.TARGETS) {
+            launch = context.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (launch != null) break;
+        }
         if (launch == null) return;
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, 42, launch,
