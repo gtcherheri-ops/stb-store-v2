@@ -23,7 +23,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
-    private static final String GTC_PACKAGE = "com.gtc.launcherx";
+    private static final String BUNDLED_PACKAGE = "com.gtc.launcherx6";
+    private static final String BUNDLED_APK_NAME = "GTC-Launcher-A6-v2.0.7.apk";
+    private static final String BUNDLED_SHA256 =
+            "800aaa4a013ab3212c4a5cfc01c4f1f2d844577877b54f4ecb6212febc3eb4a5";
+    private static volatile String apkInfo = "-";
 
     private TextView status;
     private TextView detail;
@@ -62,8 +66,9 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Installs the GTC Launcher APK shipped inside this app. Tries the normal installer intent first,
-     * then a PackageInstaller session, so a box that blocks one path still has a second chance.
+     * Installs the GTC Launcher APK shipped inside this app. Publishes it to Downloads first (the same
+     * route a browser download uses), then falls back to a private content provider and finally to a
+     * PackageInstaller session.
      */
     private void installBundledGtc() {
         GtcLog.note(this, "install: button pressed");
@@ -79,34 +84,65 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "Menyiapkan GTC Launcher...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final File apk = BundledApk.ensure(this);
+            final String hash = ApkHash.of(apk);
+            final boolean intact = BUNDLED_SHA256.equals(hash);
             runOnUiThread(() -> {
                 if (apk == null) {
                     GtcLog.note(this, "install: bundled APK missing in assets");
                     Toast.makeText(this, "APK GTC tidak ada di dalam app", Toast.LENGTH_LONG).show();
                     return;
                 }
-                GtcLog.note(this, "install: apk ready " + apk.length() + " bytes");
-                if (!startInstallerIntent()) startInstallerSession(apk);
+                apkInfo = apk.length() + " B, " + shortHash(hash) + (intact ? " ✓" : " ✗");
+                GtcLog.note(this, "install: apk ready " + apk.length() + " bytes sha256=" + hash
+                        + " expected=" + BUNDLED_SHA256 + " match=" + intact);
+                if (!intact) {
+                    Toast.makeText(this, "APK bundel rusak saat disalin, mencoba ulang...",
+                            Toast.LENGTH_LONG).show();
+                    new Thread(() -> {
+                        BundledApk.reset(this);
+                        final File again = BundledApk.ensure(this);
+                        final String h2 = ApkHash.of(again);
+                        runOnUiThread(() -> {
+                            apkInfo = (again == null ? "?" : again.length() + " B") + ", "
+                                    + shortHash(h2) + (BUNDLED_SHA256.equals(h2) ? " ✓" : " ✗");
+                            GtcLog.note(this, "install: retry sha256=" + h2);
+                            if (again != null) launchInstall(again);
+                        });
+                    }, "apk-recopy").start();
+                    return;
+                }
+                launchInstall(apk);
             });
         }, "apk-copy").start();
     }
 
-    private boolean startInstallerIntent() {
-        Uri uri = ApkProvider.uriFor(getPackageName());
+    private void launchInstall(File apk) {
+        Uri media = MediaStoreApk.publish(this, apk, BUNDLED_APK_NAME);
+        if (media != null && startInstallerIntent(media, "downloads")) return;
+        if (startInstallerIntent(ApkProvider.uriFor(getPackageName()), "provider")) return;
+        startInstallerSession(apk);
+    }
+
+    private static String shortHash(String hash) {
+        return hash == null ? "?" : hash.substring(0, Math.min(10, hash.length()));
+    }
+
+    private boolean startInstallerIntent(Uri uri, String via) {
         Intent intent = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(intent);
-            GtcLog.note(this, "install: ACTION_VIEW installer opened");
+            GtcLog.note(this, "install: installer opened via " + via + " " + uri);
             return true;
         } catch (ActivityNotFoundException e) {
-            GtcLog.note(this, "install: no installer activity, falling back to session");
+            GtcLog.note(this, "install: no installer activity via " + via);
         } catch (SecurityException e) {
-            GtcLog.note(this, "install: blocked by policy " + e);
+            GtcLog.note(this, "install: blocked by policy via " + via + " " + e);
             openUnknownSourcesSettings();
+            return true;
         } catch (Exception e) {
-            GtcLog.note(this, "install: ACTION_VIEW failed " + e);
+            GtcLog.note(this, "install: VIEW failed via " + via + " " + e);
         }
         return false;
     }
@@ -128,7 +164,7 @@ public class MainActivity extends Activity {
             PackageInstaller installer = getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params =
                     new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            params.setAppPackageName(GTC_PACKAGE);
+            params.setAppPackageName(BUNDLED_PACKAGE);
             int id = installer.createSession(params);
             try (PackageInstaller.Session session = installer.openSession(id)) {
                 try (InputStream in = new FileInputStream(apk);
@@ -201,14 +237,23 @@ public class MainActivity extends Activity {
                 : "GTC Launcher: BELUM terinstall — tekan tombol 1 di atas");
         installState.setTextColor(gtc ? 0xFF4FD1FF : 0xFFFFC24B);
 
-        detail.setText("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+        detail.setText("Home Guard v" + versionName() + " • Android " + Build.VERSION.RELEASE
+                + " (API " + Build.VERSION.SDK_INT + ")"
+                + "\nAPK bundel: " + apkInfo
                 + "\nTerakhir terdeteksi: " + GuardService.lastEvent
                 + "\nJumlah GTC dibawa ke depan: " + GuardService.launches);
         logView.setText(GtcLog.read(this, 16));
     }
 
-    private boolean isServiceEnabled() {
-        ComponentName service = new ComponentName(this, GuardService.class);
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    private boolean isServiceEnabled() {        ComponentName service = new ComponentName(this, GuardService.class);
         String enabled = Settings.Secure.getString(getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (TextUtils.isEmpty(enabled)) return false;

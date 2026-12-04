@@ -11,8 +11,15 @@ final class BundledApk {
     private BundledApk() {
     }
 
-    static File ensure(Context context) {
+    static void reset(Context context) {
         File target = ApkProvider.apkFile(context);
+        if (target != null && target.isFile()) {
+            //noinspection ResultOfMethodCallIgnored
+            target.delete();
+        }
+    }
+
+    static File ensure(Context context) {        File target = ApkProvider.apkFile(context);
         if (target == null) return null;
         try (InputStream in = context.getAssets().open(ApkProvider.APK_NAME)) {
             long assetSize = in.available();
