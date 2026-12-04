@@ -6,22 +6,28 @@ import java.io.InputStream;
 
 import android.content.Context;
 
-/** Copies the GTC Launcher APK that ships inside Home Guard to a readable file. */
+/** Copies an APK that ships inside Home Guard to a readable file. */
 final class BundledApk {
     private BundledApk() {
     }
 
-    static void reset(Context context) {
-        File target = ApkProvider.apkFile(context);
+    static void reset(Context context, String assetName) {
+        File target = target(context, assetName);
         if (target != null && target.isFile()) {
             //noinspection ResultOfMethodCallIgnored
             target.delete();
         }
     }
 
-    static File ensure(Context context) {        File target = ApkProvider.apkFile(context);
+    private static File target(Context context, String assetName) {
+        File dir = ApkProvider.dir(context);
+        return dir == null ? null : new File(dir, assetName);
+    }
+
+    static File ensure(Context context, String assetName) {
+        File target = target(context, assetName);
         if (target == null) return null;
-        try (InputStream in = context.getAssets().open(ApkProvider.APK_NAME)) {
+        try (InputStream in = context.getAssets().open(assetName)) {
             long assetSize = in.available();
             if (target.isFile() && target.length() > 1024 && target.length() == assetSize) return target;
             try (FileOutputStream out = new FileOutputStream(target)) {

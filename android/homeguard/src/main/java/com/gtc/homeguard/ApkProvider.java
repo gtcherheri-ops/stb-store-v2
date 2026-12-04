@@ -12,26 +12,32 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Serves the bundled GTC Launcher APK to the system package installer.
+ * Serves an APK from the app cache to the system package installer.
  * A content:// URI is required on Android 7+; a file:// URI would be rejected.
  */
 public class ApkProvider extends ContentProvider {
     static final String AUTHORITY_SUFFIX = ".apk";
-    static final String APK_NAME = "gtc_launcher.apk";
     private static final String MIME = "application/vnd.android.package-archive";
 
-    static Uri uriFor(String packageName) {
+    static Uri uriFor(String packageName, String fileName) {
         return new Uri.Builder()
                 .scheme("content")
                 .authority(packageName + AUTHORITY_SUFFIX)
-                .appendPath(APK_NAME)
+                .appendPath(fileName)
                 .build();
     }
 
-    static File apkFile(android.content.Context context) {
+    static File dir(android.content.Context context) {
         File dir = new File(context.getCacheDir(), "apk");
         if (!dir.isDirectory() && !dir.mkdirs()) return null;
-        return new File(dir, APK_NAME);
+        return dir;
+    }
+
+    private File fileFor(Uri uri) {
+        String name = uri.getLastPathSegment();
+        File dir = dir(getContext());
+        if (dir == null || name == null) return null;
+        return new File(dir, name);
     }
 
     @Override
@@ -41,7 +47,7 @@ public class ApkProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        File file = apkFile(getContext());
+        File file = fileFor(uri);
         if (file == null || !file.isFile()) throw new FileNotFoundException("apk missing");
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
@@ -54,7 +60,8 @@ public class ApkProvider extends ContentProvider {
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
                         String sortOrder) {
-        File file = apkFile(getContext());
+        File file = fileFor(uri);
+        String name = uri.getLastPathSegment();
         long size = file != null && file.isFile() ? file.length() : 0L;
         String[] columns = projection != null ? projection
                 : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
@@ -62,7 +69,7 @@ public class ApkProvider extends ContentProvider {
         Object[] row = new Object[columns.length];
         for (int i = 0; i < columns.length; i++) {
             if (OpenableColumns.SIZE.equals(columns[i])) row[i] = size;
-            else row[i] = APK_NAME;
+            else row[i] = name;
         }
         cursor.addRow(row);
         return cursor;

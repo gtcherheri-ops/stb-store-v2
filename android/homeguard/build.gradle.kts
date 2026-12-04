@@ -24,8 +24,8 @@ android {
     // yang sering tidak ada di Settings STB operator. Dengan targetSdk 25 sistem memakai toggle global
     // "Unknown sources" yang biasanya sudah ON karena box ini memang dipakai install APK dari flashdisk.
     targetSdk = 25
-    versionCode = 8
-    versionName = "1.7"
+    versionCode = 9
+    versionName = "1.8"
   }
 
   buildTypes {

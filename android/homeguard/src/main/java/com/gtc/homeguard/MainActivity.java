@@ -23,10 +23,18 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
-    private static final String BUNDLED_PACKAGE = "com.gtc.launcherx6";
-    private static final String BUNDLED_APK_NAME = "GTC-Launcher-A6-v2.0.7.apk";
-    private static final String BUNDLED_SHA256 =
+    private static final String LAUNCHER_ASSET = "gtc_launcher.apk";
+    private static final String LAUNCHER_APK_NAME = "GTC-Launcher-A6-v2.0.7.apk";
+    private static final String LAUNCHER_SHA256 =
             "800aaa4a013ab3212c4a5cfc01c4f1f2d844577877b54f4ecb6212febc3eb4a5";
+    private static final String LAUNCHER_PACKAGE = "com.gtc.launcherx6";
+
+    private static final String LITE_ASSET = "home_lite.apk";
+    private static final String LITE_APK_NAME = "GTC-Home-Lite-v1.0.apk";
+    private static final String LITE_SHA256 =
+            "48f5feae8503f1983338f9ee3f24c68c7498a80df2de69d4c272429d2e03b5d5";
+    private static final String LITE_PACKAGE = "com.gtc.homelite";
+
     private static volatile String apkInfo = "-";
 
     private TextView status;
@@ -52,8 +60,13 @@ public class MainActivity extends Activity {
         GtcLog.note(this, "start on Android " + Build.VERSION.RELEASE + " API " + Build.VERSION.SDK_INT
                 + " (" + Build.MANUFACTURER + " " + Build.MODEL + ")");
 
-        Button install = findViewById(R.id.installGtc);
-        install.setOnClickListener(v -> installBundledGtc());
+        Button launcher = findViewById(R.id.installGtc);
+        launcher.setOnClickListener(v -> install("launcher", LAUNCHER_ASSET, LAUNCHER_APK_NAME,
+                LAUNCHER_SHA256, LAUNCHER_PACKAGE));
+
+        Button lite = findViewById(R.id.installLite);
+        lite.setOnClickListener(v -> install("lite", LITE_ASSET, LITE_APK_NAME,
+                LITE_SHA256, LITE_PACKAGE));
 
         Button enable = findViewById(R.id.enable);
         enable.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
@@ -66,61 +79,61 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Installs the GTC Launcher APK shipped inside this app. Publishes it to Downloads first (the same
-     * route a browser download uses), then falls back to a private content provider and finally to a
-     * PackageInstaller session.
+     * Installs an APK that ships inside this app. Tries the public Downloads route first (same as a
+     * browser download), then a private content provider, then a PackageInstaller session.
      */
-    private void installBundledGtc() {
-        GtcLog.note(this, "install: button pressed");
-        if (isGtcInstalled()) {
-            GtcLog.note(this, "install: GTC already installed, opening it");
-            openGtc();
+    private void install(String tag, String asset, String displayName, String expectedSha, String pkg) {
+        GtcLog.note(this, "install[" + tag + "]: button pressed");
+        if (packageInstalled(pkg)) {
+            GtcLog.note(this, "install[" + tag + "]: already installed, opening");
+            Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(intent);
+            }
             return;
         }
-        // No per-app permission check here: with targetSdk 25 the installer uses the box-wide
-        // "Unknown sources" toggle instead of the per-app permission that TV settings often hide.
-        GtcLog.note(this, "install: canRequestPackageInstalls=" + canInstallPackages()
+        GtcLog.note(this, "install[" + tag + "]: canRequestPackageInstalls=" + canInstallPackages()
                 + " targetSdk=" + getApplicationInfo().targetSdkVersion);
-        Toast.makeText(this, "Menyiapkan GTC Launcher...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Menyiapkan " + displayName + "...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
-            final File apk = BundledApk.ensure(this);
-            final String hash = ApkHash.of(apk);
-            final boolean intact = BUNDLED_SHA256.equals(hash);
+            File apk = BundledApk.ensure(this, asset);
+            String hash = ApkHash.of(apk);
+            boolean intact = expectedSha.equals(hash);
+            if (!intact) {
+                GtcLog.note(this, "install[" + tag + "]: hash mismatch, recopying");
+                BundledApk.reset(this, asset);
+                apk = BundledApk.ensure(this, asset);
+                hash = ApkHash.of(apk);
+                intact = expectedSha.equals(hash);
+            }
+            final File ready = apk;
+            final String finalHash = hash;
+            final boolean finalIntact = intact;
             runOnUiThread(() -> {
-                if (apk == null) {
-                    GtcLog.note(this, "install: bundled APK missing in assets");
-                    Toast.makeText(this, "APK GTC tidak ada di dalam app", Toast.LENGTH_LONG).show();
+                if (ready == null) {
+                    GtcLog.note(this, "install[" + tag + "]: APK missing in assets");
+                    Toast.makeText(this, "APK tidak ada di dalam app", Toast.LENGTH_LONG).show();
                     return;
                 }
-                apkInfo = apk.length() + " B, " + shortHash(hash) + (intact ? " ✓" : " ✗");
-                GtcLog.note(this, "install: apk ready " + apk.length() + " bytes sha256=" + hash
-                        + " expected=" + BUNDLED_SHA256 + " match=" + intact);
-                if (!intact) {
-                    Toast.makeText(this, "APK bundel rusak saat disalin, mencoba ulang...",
-                            Toast.LENGTH_LONG).show();
-                    new Thread(() -> {
-                        BundledApk.reset(this);
-                        final File again = BundledApk.ensure(this);
-                        final String h2 = ApkHash.of(again);
-                        runOnUiThread(() -> {
-                            apkInfo = (again == null ? "?" : again.length() + " B") + ", "
-                                    + shortHash(h2) + (BUNDLED_SHA256.equals(h2) ? " ✓" : " ✗");
-                            GtcLog.note(this, "install: retry sha256=" + h2);
-                            if (again != null) launchInstall(again);
-                        });
-                    }, "apk-recopy").start();
+                apkInfo = tag + " " + ready.length() + " B " + shortHash(finalHash)
+                        + (finalIntact ? " ✓" : " ✗");
+                GtcLog.note(this, "install[" + tag + "]: apk ready " + ready.length()
+                        + " bytes sha256=" + finalHash + " match=" + finalIntact);
+                if (!finalIntact) {
+                    Toast.makeText(this, "APK bundel rusak saat disalin", Toast.LENGTH_LONG).show();
                     return;
                 }
-                launchInstall(apk);
+                launchInstall(ready, displayName, pkg);
             });
         }, "apk-copy").start();
     }
 
-    private void launchInstall(File apk) {
-        Uri media = MediaStoreApk.publish(this, apk, BUNDLED_APK_NAME);
+    private void launchInstall(File apk, String displayName, String pkg) {
+        Uri media = MediaStoreApk.publish(this, apk, displayName);
         if (media != null && startInstallerIntent(media, "downloads")) return;
-        if (startInstallerIntent(ApkProvider.uriFor(getPackageName()), "provider")) return;
-        startInstallerSession(apk);
+        if (startInstallerIntent(ApkProvider.uriFor(getPackageName(), apk.getName()), "provider")) return;
+        startInstallerSession(apk, pkg);
     }
 
     private static String shortHash(String hash) {
@@ -159,16 +172,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void startInstallerSession(File apk) {
+    private void startInstallerSession(File apk, String pkg) {
         try {
             PackageInstaller installer = getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params =
                     new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            params.setAppPackageName(BUNDLED_PACKAGE);
+            params.setAppPackageName(pkg);
             int id = installer.createSession(params);
             try (PackageInstaller.Session session = installer.openSession(id)) {
                 try (InputStream in = new FileInputStream(apk);
-                     OutputStream out = session.openWrite("gtc", 0, apk.length())) {
+                     OutputStream out = session.openWrite("apk", 0, apk.length())) {
                     byte[] buffer = new byte[64 * 1024];
                     int read;
                     while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
@@ -188,10 +201,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean packageInstalled(String pkg) {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private void openGtc() {
         String target = resolveTarget();
         if (target == null) {
-            Toast.makeText(this, "GTC Launcher belum terinstall", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Belum ada launcher GTC terinstall", Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = getPackageManager().getLaunchIntentForPackage(target);
@@ -206,10 +228,6 @@ public class MainActivity extends Activity {
             if (getPackageManager().getLaunchIntentForPackage(pkg) != null) return pkg;
         }
         return null;
-    }
-
-    private boolean isGtcInstalled() {
-        return resolveTarget() != null;
     }
 
     @Override
@@ -231,15 +249,14 @@ public class MainActivity extends Activity {
                 : "Status: Home Guard belum aktif");
 
         String target = resolveTarget();
-        boolean gtc = target != null;
-        installState.setText(gtc
-                ? "GTC Launcher: terinstall (" + target + ")"
-                : "GTC Launcher: BELUM terinstall — tekan tombol 1 di atas");
-        installState.setTextColor(gtc ? 0xFF4FD1FF : 0xFFFFC24B);
+        installState.setText(target != null
+                ? "Launcher GTC: terinstall (" + target + ")"
+                : "Launcher GTC: BELUM terinstall — tekan tombol 1 atau 2");
+        installState.setTextColor(target != null ? 0xFF4FD1FF : 0xFFFFC24B);
 
         detail.setText("Home Guard v" + versionName() + " • Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")"
-                + "\nAPK bundel: " + apkInfo
+                + "\nAPK terakhir: " + apkInfo
                 + "\nTerakhir terdeteksi: " + GuardService.lastEvent
                 + "\nJumlah GTC dibawa ke depan: " + GuardService.launches);
         logView.setText(GtcLog.read(this, 16));
@@ -253,7 +270,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private boolean isServiceEnabled() {        ComponentName service = new ComponentName(this, GuardService.class);
+    private boolean isServiceEnabled() {
+        ComponentName service = new ComponentName(this, GuardService.class);
         String enabled = Settings.Secure.getString(getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (TextUtils.isEmpty(enabled)) return false;

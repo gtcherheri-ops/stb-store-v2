@@ -61,11 +61,19 @@
         android:textStyle="bold" />
 
     <Button
+        android:id="@+id/installLite"
+        android:layout_width="520dp"
+        android:layout_height="54dp"
+        android:layout_marginTop="8dp"
+        android:text="2) INSTALL GTC HOME LITE (19 KB)"
+        android:textSize="15sp" />
+
+    <Button
         android:id="@+id/enable"
         android:layout_width="520dp"
         android:layout_height="56dp"
-        android:layout_marginTop="10dp"
-        android:text="2) Aktifkan Home Guard"
+        android:layout_marginTop="8dp"
+        android:text="3) Aktifkan Home Guard"
         android:textSize="16sp" />
 
     <LinearLayout
@@ -119,7 +127,7 @@
         android:layout_marginTop="12dp"
         android:gravity="center"
         android:lineSpacingExtra="3dp"
-        android:text="Langkah: tekan 1) INSTALL GTC LAUNCHER → izinkan install untuk app ini → Install. Setelah terpasang, tekan 2) Aktifkan Home Guard → pilih GTC Home Guard di Accessibility → ON. Lalu tekan Home atau restart. Launcher bawaan tidak dihapus."
+        android:text="Langkah: tekan 1) atau 2) untuk memasang launcher GTC → installer muncul → Install. Setelah terpasang, tekan 3) Aktifkan Home Guard → pilih GTC Home Guard di Accessibility → ON. Lalu tekan Home atau restart. Launcher bawaan tidak dihapus."
         android:textColor="#8FA2C8"
         android:textSize="12sp" />
   </LinearLayout>

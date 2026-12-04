@@ -22,7 +22,7 @@ import java.util.Set;
  */
 public class GuardService extends AccessibilityService {
     static final String[] TARGETS = {
-            "com.gtc.launcherx", "com.gtc.launcherx6", "com.gtc.appstorex"
+            "com.gtc.launcherx", "com.gtc.launcherx6", "com.gtc.homelite", "com.gtc.appstorex"
     };
     private static final long DEBOUNCE_MS = 1200L;
     private static final long WATCH_INTERVAL_MS = 5000L;
