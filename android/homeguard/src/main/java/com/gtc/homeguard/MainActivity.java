@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
         detail = findViewById(R.id.detail);
         installState = findViewById(R.id.installState);
         logView = findViewById(R.id.log);
+        GtcLog.note(this, "start on Android " + Build.VERSION.RELEASE + " API " + Build.VERSION.SDK_INT
+                + " (" + Build.MANUFACTURER + " " + Build.MODEL + ")");
 
         Button install = findViewById(R.id.installGtc);
         install.setOnClickListener(v -> installBundledGtc());
@@ -188,10 +190,11 @@ public class MainActivity extends Activity {
         boolean gtc = target != null;
         installState.setText(gtc
                 ? "GTC Launcher: terinstall (" + target + ")"
-                : "GTC Launcher: BELUM terinstall — tekan tombol install di atas");
+                : "GTC Launcher: BELUM terinstall — tekan tombol 1 di atas");
         installState.setTextColor(gtc ? 0xFF4FD1FF : 0xFFFFC24B);
 
-        detail.setText("Terakhir terdeteksi: " + GuardService.lastEvent
+        detail.setText("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+                + "\nTerakhir terdeteksi: " + GuardService.lastEvent
                 + "\nJumlah GTC dibawa ke depan: " + GuardService.launches);
         logView.setText(GtcLog.read(this, 16));
     }
