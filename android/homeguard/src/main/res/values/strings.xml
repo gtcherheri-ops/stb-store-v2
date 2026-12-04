@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">GTC Home Guard</string>
+  <string name="guard_desc">Bawa GTC Launcher ke depan saat launcher operator muncul.</string>
+</resources>

@@ -50,4 +50,5 @@ jobs:
             android/launcherx/build/outputs/apk/debug/launcherx-debug.apk
             android/launcherx6/build/outputs/apk/debug/launcherx6-debug.apk
             android/appstorex/build/outputs/apk/debug/appstorex-debug.apk
+            android/homeguard/build/outputs/apk/debug/homeguard-debug.apk
           if-no-files-found: error

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_guard"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="48dp">
+
+  <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="GTC*HOME*GUARD"
+      android:textColor="#F5F7FF"
+      android:textSize="30sp"
+      android:textStyle="bold"
+      android:shadowColor="#99000000"
+      android:shadowDx="0"
+      android:shadowDy="3"
+      android:shadowRadius="6" />
+
+  <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="10dp"
+      android:text="Pengganti home tanpa root / ADB"
+      android:textColor="#4FD1FF"
+      android:textSize="15sp" />
+
+  <TextView
+      android:id="@+id/status"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="26dp"
+      android:text="Status: mengecek..."
+      android:textColor="#FFFFFF"
+      android:textSize="18sp" />
+
+  <Button
+      android:id="@+id/enable"
+      android:layout_width="320dp"
+      android:layout_height="56dp"
+      android:layout_marginTop="30dp"
+      android:text="Aktifkan Home Guard"
+      android:textSize="17sp" />
+
+  <Button
+      android:id="@+id/openGtc"
+      android:layout_width="320dp"
+      android:layout_height="56dp"
+      android:layout_marginTop="14dp"
+      android:text="Buka GTC Launcher"
+      android:textSize="17sp" />
+
+  <TextView
+      android:layout_width="640dp"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="30dp"
+      android:gravity="center"
+      android:lineSpacingExtra="4dp"
+      android:text="Cara pakai:\n1. Tekan Aktifkan Home Guard\n2. Pilih GTC Home Guard di daftar Accessibility, nyalakan\n3. Tekan Home / nyalakan ulang STB — GTC akan otomatis muncul\n\nKalau launcher bawaan muncul lagi, Home Guard akan membawa GTC ke depan. Launcher bawaan tidak dihapus."
+      android:textColor="#C9D2EA"
+      android:textSize="14sp" />
+
+</LinearLayout>
