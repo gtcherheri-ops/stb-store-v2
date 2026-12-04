@@ -80,7 +80,7 @@ public class GuardService extends AccessibilityService {
         // Some operator launchers declare a custom home category, so also accept the usual names.
         String p = pkg.toLowerCase(Locale.ROOT);
         return p.contains("launcher") || p.contains(".home") || p.contains("xstream")
-                || p.contains("transvision");
+                || p.contains("transvision") || p.contains("tvstorm");
     }
 
     private synchronized void launch(String why) {

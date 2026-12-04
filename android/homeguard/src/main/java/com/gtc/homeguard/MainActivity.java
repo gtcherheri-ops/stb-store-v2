@@ -24,15 +24,15 @@ import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private static final String LAUNCHER_ASSET = "gtc_launcher.apk";
-    private static final String LAUNCHER_APK_NAME = "GTC-Launcher-A6-v2.0.7.apk";
+    private static final String LAUNCHER_APK_NAME = "GTC-Launcher-A6-v2.0.7-nohome.apk";
     private static final String LAUNCHER_SHA256 =
-            "800aaa4a013ab3212c4a5cfc01c4f1f2d844577877b54f4ecb6212febc3eb4a5";
+            "61d03b7d4b53ef5e413dc707abe7d057b82624d710f9885c4a3dd02292d43f0f";
     private static final String LAUNCHER_PACKAGE = "com.gtc.launcherx6";
 
     private static final String LITE_ASSET = "home_lite.apk";
-    private static final String LITE_APK_NAME = "GTC-Home-Lite-v1.0.apk";
+    private static final String LITE_APK_NAME = "GTC-Home-Lite-v1.1.apk";
     private static final String LITE_SHA256 =
-            "48f5feae8503f1983338f9ee3f24c68c7498a80df2de69d4c272429d2e03b5d5";
+            "5190e0b2d7cb36f3dbf403fea83324ee4484e8f144ecec18ab5fcc976223cce6";
     private static final String LITE_PACKAGE = "com.gtc.homelite";
 
     private static volatile String apkInfo = "-";
