@@ -47,8 +47,10 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/stbinfo/build/outputs/apk/debug/stbinfo-debug.apk
-            android/launcherx/build/outputs/apk/debug/launcherx-debug.apk
-            android/launcherx6/build/outputs/apk/debug/launcherx6-debug.apk
+            android/launcherx/build/outputs/apk/full/debug/launcherx-full-debug.apk
+            android/launcherx/build/outputs/apk/nohome/debug/launcherx-nohome-debug.apk
+            android/launcherx6/build/outputs/apk/full/debug/launcherx6-full-debug.apk
+            android/launcherx6/build/outputs/apk/nohome/debug/launcherx6-nohome-debug.apk
             android/appstorex/build/outputs/apk/debug/appstorex-debug.apk
             android/homeguard/build/outputs/apk/debug/homeguard-debug.apk
             android/homelite/build/outputs/apk/debug/homelite-debug.apk

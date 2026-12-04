@@ -236,9 +236,12 @@ Untuk menghapus app/APK permanen (watchdog jangan memulihkan dari backup):
 
 ### GTC Launcher X (launcher alternatif)
 
-Modul baru `android/launcherx` menghasilkan `launcherx-debug.apk` dengan package `com.gtc.launcherx`. Launcher ini:
+Modul `android/launcherx` punya dua varian:
 
-- mendeklarasikan `android.intent.category.HOME`, jadi muncul saat tombol HOME ditekan;
+- **`full`** → `launcherx-full-debug.apk`: perilaku normal, mendeklarasikan `android.intent.category.HOME`, jadi muncul saat tombol HOME ditekan.
+- **`nohome`** → `launcherx-nohome-debug.apk`: **tanpa** kategori HOME. Ini untuk box operator yang menolak memasang APK launcher (pesan "There was a problem parsing the package"), mis. Transvision/TVStorm DM12. Launcher tetap bisa dibuka dan dibawa ke depan oleh **GTC Home Guard**.
+
+Keduanya package `com.gtc.launcherx` dan:
 - menampilkan grid app terpasang + tombol **Buka GTC*APP*STORE** dan **Atur HOME**;
 - memakai identitas visual yang sama (navy/ungu + cyan/orange);
 - tidak root, tidak flash, tidak mengganti `/system`, dan tidak menyimpan private key RSA.

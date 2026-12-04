@@ -32,6 +32,22 @@ android {
     isCoreLibraryDesugaringEnabled = true
   }
 
+  // Dua varian:
+  //  - "full"   : perilaku launcher normal (mendaftar sebagai HOME)
+  //  - "nohome" : tanpa kategori HOME, supaya bisa dipasang di box operator yang menolak launcher
+  //               (Transvision/TVStorm DM12). Home Guard yang membawanya ke depan.
+  flavorDimensions += "mode"
+  productFlavors {
+    create("full") {
+      dimension = "mode"
+    }
+    create("nohome") {
+      dimension = "mode"
+      versionCode = 3
+      versionName = "2.0.7-a6-nohome"
+    }
+  }
+
   buildTypes {
     getByName("debug") {
       signingConfig = signingConfigs.getByName("debug")
