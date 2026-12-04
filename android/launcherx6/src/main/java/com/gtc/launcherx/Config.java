@@ -442,6 +442,30 @@ final class Config {
         return ctx.getExternalFilesDir(null);
     }
 
+    /**
+     * Copies the bundled GTC wallpaper to {@code files/wallpaper.jpg} when the TV has no wallpaper yet, so a
+     * fresh install or an update that cleared Android/data does not leave Home with a bare background. A
+     * wallpaper the user turned off ("none") or a collection they already have is left alone.
+     */
+    private static void seedDefaultWallpaper(Context ctx, File dir) {
+        if (dir == null) return;
+        File single = new File(dir, WALLPAPER_NAME);
+        if (single.isFile() && single.length() > 0) return;
+        File[] collection = new File(dir, "wallpapers").listFiles();
+        if (collection != null && collection.length > 0) return;
+        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
+        if (WallpaperRotation.CHOICE_NONE.equals(choices.getString(WALLPAPER_CHOICE_KEY, null))) return;
+        if (!dir.isDirectory() && !dir.mkdirs()) return;
+        try (InputStream in = ctx.getAssets().open("wallpapers/gtc_default.png");
+             FileOutputStream out = new FileOutputStream(single)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+        } catch (IOException e) {
+            Log.w(TAG, "default wallpaper could not be seeded", e);
+        }
+    }
+
     static Config load(Context ctx) {
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
@@ -559,6 +583,7 @@ final class Config {
         File dir = dir(ctx);
         File file = dir != null ? new File(dir, FILE_NAME) : null;
         boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+        seedDefaultWallpaper(ctx, dir);
         JSONObject json = readOverlay(ctx, file, mounted);
         if (json != null) {
             applied = true;

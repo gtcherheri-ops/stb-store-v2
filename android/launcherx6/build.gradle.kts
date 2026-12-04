@@ -21,8 +21,8 @@ android {
     applicationId = "com.gtc.launcherx6"
     minSdk = 23            // Android 6.0 (API 23); target Android 7 juga ketutup
     targetSdk = 34
-    versionCode = 1
-    versionName = "2.0.6-a6"
+    versionCode = 2
+    versionName = "2.0.7-a6"
   }
 
   compileOptions {
