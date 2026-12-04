@@ -1,9 +1,15 @@
 plugins {
   id("com.android.application")
+  id("org.jetbrains.kotlin.android")
 }
 
+val storeUrl = project.findProperty("storeUrl")?.toString()
+  ?: System.getenv("STORE_URL")
+  ?: "http://192.168.0.101:3000"
+
 android {
-  namespace = "com.gtc.launcherx"
+  // appstorex: GTC*APP*STORE app store kayak lama, paket baru, TIDAK digabung.
+  namespace = "com.stbstore.client"
   compileSdk = 35
 
   signingConfigs {
@@ -17,27 +23,17 @@ android {
   }
 
   defaultConfig {
-    // SEPARATE appstorex: salinan CleanYourTV, TIDAK digabung dengan com.gtc.launcherx / com.stbstore.client.
     applicationId = "com.gtc.appstorex"
-    minSdk = 26
-    targetSdk = 34
+    minSdk = 24
+    targetSdk = 35
     versionCode = 1
     versionName = "appstorex"
+    buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
   }
 
-  buildTypes {
-    getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
-    getByName("release") {
-      signingConfig = signingConfigs.getByName("debug")
-      isMinifyEnabled = true
-      isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-    }
-  }
-
-  packaging { resources { excludes += setOf("kotlin/**","META-INF/*.version","META-INF/*.kotlin_module","DebugProbesKt.bin") } }
-
+  buildFeatures { buildConfig = true }
   compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+  kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
