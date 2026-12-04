@@ -26,7 +26,7 @@ android {
     applicationId = "com.gtc.appstorex"
     minSdk = 24
     targetSdk = 35
-    versionCode = 1
+    versionCode = 2
     versionName = "appstorex"
     buildConfigField("String", "STORE_URL", "\"$storeUrl\"")
   }
