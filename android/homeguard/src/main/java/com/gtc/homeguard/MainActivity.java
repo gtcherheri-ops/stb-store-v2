@@ -1,8 +1,10 @@
 package com.gtc.homeguard;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -10,6 +12,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -43,8 +46,57 @@ public class MainActivity extends Activity {
         Button test = findViewById(R.id.test);
         test.setOnClickListener(v -> openGtc());
 
+        Button install = findViewById(R.id.installGtc);
+        install.setOnClickListener(v -> installBundledGtc());
+
         Button open = findViewById(R.id.openGtc);
         open.setOnClickListener(v -> openGtc());
+    }
+
+    /**
+     * Installs the GTC Launcher APK that ships inside this app, so the box does not need ADB or a
+     * browser. The first time, Android asks to allow installs from this app; we send the user there.
+     */
+    private void installBundledGtc() {
+        if (canInstallPackages()) {
+            launchInstaller();
+            return;
+        }
+        Toast.makeText(this, "Izinkan dulu: Install unknown apps → GTC Home Guard", Toast.LENGTH_LONG).show();
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+        }
+    }
+
+    private boolean canInstallPackages() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return true;
+        return getPackageManager().canRequestPackageInstalls();
+    }
+
+    private void launchInstaller() {
+        Toast.makeText(this, "Menyiapkan GTC Launcher...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            final File apk = BundledApk.ensure(this);
+            runOnUiThread(() -> {
+                if (apk == null) {
+                    Toast.makeText(this, "APK GTC tidak ditemukan di dalam app", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Uri uri = ApkProvider.uriFor(getPackageName());
+                Intent intent = new Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(intent);
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(this, "Installer sistem tidak bisa dibuka", Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "apk-copy").start();
     }
 
     private void openGtc() {
@@ -75,7 +127,9 @@ public class MainActivity extends Activity {
                 ? (GuardService.connected ? "Status: AKTIF ✓ (service jalan)" : "Status: aktif, service belum jalan")
                 : "Status: belum aktif");
         String target = GuardService.target != null ? GuardService.target : installedTarget();
-        detail.setText("Target: " + (target == null ? "belum ketemu (GTC belum terinstall?)" : target)
+        detail.setText("GTC Launcher: " + (target == null
+                        ? "BELUM terinstall — tekan \"Install GTC Launcher\" di bawah"
+                        : target)
                 + "\nTerakhir terdeteksi: " + GuardService.lastEvent
                 + "\nJumlah GTC dibawa ke depan: " + GuardService.launches);
         logView.setText(readLog());

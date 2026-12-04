@@ -68,17 +68,26 @@
   </LinearLayout>
 
   <Button
+      android:id="@+id/installGtc"
+      android:layout_width="484dp"
+      android:layout_height="58dp"
+      android:layout_marginTop="16dp"
+      android:text="Install GTC Launcher (sudah dibundel)"
+      android:textSize="16sp"
+      android:textStyle="bold" />
+
+  <Button
       android:id="@+id/openGtc"
       android:layout_width="484dp"
       android:layout_height="54dp"
-      android:layout_marginTop="12dp"
+      android:layout_marginTop="10dp"
       android:text="Buka GTC Launcher"
       android:textSize="16sp" />
 
   <TextView
       android:id="@+id/log"
       android:layout_width="720dp"
-      android:layout_height="wrap_content"
+      android:layout_height="110dp"
       android:layout_marginTop="20dp"
       android:background="#33000000"
       android:fontFamily="monospace"
@@ -93,7 +102,7 @@
       android:layout_marginTop="14dp"
       android:gravity="center"
       android:lineSpacingExtra="3dp"
-      android:text="Cara pakai: Aktifkan Home Guard → pilih GTC Home Guard di Accessibility → ON. Tekan Home atau restart. Launcher bawaan tidak dihapus."
+      android:text="Cara pakai:\n1. Tekan Install GTC Launcher → izinkan install → Install\n2. Kembali ke sini, tekan Aktifkan Home Guard → pilih GTC Home Guard di Accessibility → ON\n3. Tekan Home atau restart STB — GTC akan otomatis muncul\n\nKalau launcher bawaan muncul lagi, Home Guard membawa GTC ke depan. Launcher bawaan tidak dihapus."
       android:textColor="#8FA2C8"
       android:textSize="12sp" />
 </LinearLayout>
