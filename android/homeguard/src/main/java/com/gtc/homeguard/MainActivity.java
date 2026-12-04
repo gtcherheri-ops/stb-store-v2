@@ -72,17 +72,10 @@ public class MainActivity extends Activity {
             openGtc();
             return;
         }
-        if (!canInstallPackages()) {
-            GtcLog.note(this, "install: REQUEST_INSTALL_PACKAGES not granted yet");
-            Toast.makeText(this, "Izinkan dulu: Install unknown apps → GTC Home Guard", Toast.LENGTH_LONG).show();
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (Exception e) {
-                startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-            }
-            return;
-        }
+        // No per-app permission check here: with targetSdk 25 the installer uses the box-wide
+        // "Unknown sources" toggle instead of the per-app permission that TV settings often hide.
+        GtcLog.note(this, "install: canRequestPackageInstalls=" + canInstallPackages()
+                + " targetSdk=" + getApplicationInfo().targetSdkVersion);
         Toast.makeText(this, "Menyiapkan GTC Launcher...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final File apk = BundledApk.ensure(this);
@@ -109,10 +102,25 @@ public class MainActivity extends Activity {
             return true;
         } catch (ActivityNotFoundException e) {
             GtcLog.note(this, "install: no installer activity, falling back to session");
+        } catch (SecurityException e) {
+            GtcLog.note(this, "install: blocked by policy " + e);
+            openUnknownSourcesSettings();
         } catch (Exception e) {
             GtcLog.note(this, "install: ACTION_VIEW failed " + e);
         }
         return false;
+    }
+
+    private void openUnknownSourcesSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void startInstallerSession(File apk) {

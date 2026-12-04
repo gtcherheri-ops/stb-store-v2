@@ -20,9 +20,12 @@ android {
     // Home Guard: workaround tanpa root/ADB. Kalau launcher operator muncul, GTC dibawa ke depan.
     applicationId = "com.gtc.homeguard"
     minSdk = 23
-    targetSdk = 34
-    versionCode = 6
-    versionName = "1.5"
+    // targetSdk 25 on purpose: sejak targetSdk 26, sideload butuh izin per-app "Install unknown apps"
+    // yang sering tidak ada di Settings STB operator. Dengan targetSdk 25 sistem memakai toggle global
+    // "Unknown sources" yang biasanya sudah ON karena box ini memang dipakai install APK dari flashdisk.
+    targetSdk = 25
+    versionCode = 7
+    versionName = "1.6"
   }
 
   buildTypes {
