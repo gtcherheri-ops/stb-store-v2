@@ -1,10 +1,13 @@
 package com.gtc.homeguard;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,15 +17,17 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
+    private static final String GTC_PACKAGE = "com.gtc.launcherx";
+
     private TextView status;
     private TextView detail;
+    private TextView installState;
     private TextView logView;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -38,7 +43,11 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         status = findViewById(R.id.status);
         detail = findViewById(R.id.detail);
+        installState = findViewById(R.id.installState);
         logView = findViewById(R.id.log);
+
+        Button install = findViewById(R.id.installGtc);
+        install.setOnClickListener(v -> installBundledGtc());
 
         Button enable = findViewById(R.id.enable);
         enable.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
@@ -46,67 +55,115 @@ public class MainActivity extends Activity {
         Button test = findViewById(R.id.test);
         test.setOnClickListener(v -> openGtc());
 
-        Button install = findViewById(R.id.installGtc);
-        install.setOnClickListener(v -> installBundledGtc());
-
         Button open = findViewById(R.id.openGtc);
         open.setOnClickListener(v -> openGtc());
     }
 
     /**
-     * Installs the GTC Launcher APK that ships inside this app, so the box does not need ADB or a
-     * browser. The first time, Android asks to allow installs from this app; we send the user there.
+     * Installs the GTC Launcher APK shipped inside this app. Tries the normal installer intent first,
+     * then a PackageInstaller session, so a box that blocks one path still has a second chance.
      */
     private void installBundledGtc() {
-        if (canInstallPackages()) {
-            launchInstaller();
+        GtcLog.note(this, "install: button pressed");
+        if (isGtcInstalled()) {
+            GtcLog.note(this, "install: GTC already installed, opening it");
+            openGtc();
             return;
         }
-        Toast.makeText(this, "Izinkan dulu: Install unknown apps → GTC Home Guard", Toast.LENGTH_LONG).show();
-        try {
-            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + getPackageName())));
-        } catch (Exception e) {
-            startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+        if (!canInstallPackages()) {
+            GtcLog.note(this, "install: REQUEST_INSTALL_PACKAGES not granted yet");
+            Toast.makeText(this, "Izinkan dulu: Install unknown apps → GTC Home Guard", Toast.LENGTH_LONG).show();
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            }
+            return;
         }
-    }
-
-    private boolean canInstallPackages() {
-        if (android.os.Build.VERSION.SDK_INT < 26) return true;
-        return getPackageManager().canRequestPackageInstalls();
-    }
-
-    private void launchInstaller() {
         Toast.makeText(this, "Menyiapkan GTC Launcher...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final File apk = BundledApk.ensure(this);
             runOnUiThread(() -> {
                 if (apk == null) {
-                    Toast.makeText(this, "APK GTC tidak ditemukan di dalam app", Toast.LENGTH_LONG).show();
+                    GtcLog.note(this, "install: bundled APK missing in assets");
+                    Toast.makeText(this, "APK GTC tidak ada di dalam app", Toast.LENGTH_LONG).show();
                     return;
                 }
-                Uri uri = ApkProvider.uriFor(getPackageName());
-                Intent intent = new Intent(Intent.ACTION_VIEW)
-                        .setDataAndType(uri, "application/vnd.android.package-archive")
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                | Intent.FLAG_ACTIVITY_NEW_TASK);
-                try {
-                    startActivity(intent);
-                } catch (ActivityNotFoundException e) {
-                    Toast.makeText(this, "Installer sistem tidak bisa dibuka", Toast.LENGTH_LONG).show();
-                }
+                GtcLog.note(this, "install: apk ready " + apk.length() + " bytes");
+                if (!startInstallerIntent()) startInstallerSession(apk);
             });
         }, "apk-copy").start();
     }
 
+    private boolean startInstallerIntent() {
+        Uri uri = ApkProvider.uriFor(getPackageName());
+        Intent intent = new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+            GtcLog.note(this, "install: ACTION_VIEW installer opened");
+            return true;
+        } catch (ActivityNotFoundException e) {
+            GtcLog.note(this, "install: no installer activity, falling back to session");
+        } catch (Exception e) {
+            GtcLog.note(this, "install: ACTION_VIEW failed " + e);
+        }
+        return false;
+    }
+
+    private void startInstallerSession(File apk) {
+        try {
+            PackageInstaller installer = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params =
+                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(GTC_PACKAGE);
+            int id = installer.createSession(params);
+            try (PackageInstaller.Session session = installer.openSession(id)) {
+                try (InputStream in = new FileInputStream(apk);
+                     OutputStream out = session.openWrite("gtc", 0, apk.length())) {
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                    session.fsync(out);
+                }
+                Intent result = new Intent(this, InstallResultReceiver.class);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+                PendingIntent pending = PendingIntent.getBroadcast(this, id, result, flags);
+                session.commit(pending.getIntentSender());
+                GtcLog.note(this, "install: session " + id + " committed");
+            }
+        } catch (Exception e) {
+            GtcLog.note(this, "install: session failed " + e);
+            Toast.makeText(this, "Installer sistem menolak: " + e.getClass().getSimpleName(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void openGtc() {
-        String target = GuardService.target != null ? GuardService.target : installedTarget();
-        if (target == null) return;
+        String target = resolveTarget();
+        if (target == null) {
+            Toast.makeText(this, "GTC Launcher belum terinstall", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Intent intent = getPackageManager().getLaunchIntentForPackage(target);
         if (intent != null) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
         }
+    }
+
+    private String resolveTarget() {
+        for (String pkg : GuardService.TARGETS) {
+            if (getPackageManager().getLaunchIntentForPackage(pkg) != null) return pkg;
+        }
+        return null;
+    }
+
+    private boolean isGtcInstalled() {
+        return resolveTarget() != null;
     }
 
     @Override
@@ -125,38 +182,18 @@ public class MainActivity extends Activity {
         boolean enabled = isServiceEnabled();
         status.setText(enabled
                 ? (GuardService.connected ? "Status: AKTIF ✓ (service jalan)" : "Status: aktif, service belum jalan")
-                : "Status: belum aktif");
-        String target = GuardService.target != null ? GuardService.target : installedTarget();
-        detail.setText("GTC Launcher: " + (target == null
-                        ? "BELUM terinstall — tekan \"Install GTC Launcher\" di bawah"
-                        : target)
-                + "\nTerakhir terdeteksi: " + GuardService.lastEvent
+                : "Status: Home Guard belum aktif");
+
+        String target = resolveTarget();
+        boolean gtc = target != null;
+        installState.setText(gtc
+                ? "GTC Launcher: terinstall (" + target + ")"
+                : "GTC Launcher: BELUM terinstall — tekan tombol install di atas");
+        installState.setTextColor(gtc ? 0xFF4FD1FF : 0xFFFFC24B);
+
+        detail.setText("Terakhir terdeteksi: " + GuardService.lastEvent
                 + "\nJumlah GTC dibawa ke depan: " + GuardService.launches);
-        logView.setText(readLog());
-    }
-
-    private String installedTarget() {
-        for (String pkg : GuardService.TARGETS) {
-            if (getPackageManager().getLaunchIntentForPackage(pkg) != null) return pkg;
-        }
-        return null;
-    }
-
-    private String readLog() {
-        List<String> lines = new ArrayList<>();
-        File dir = getExternalFilesDir(null);
-        File log = new File(dir == null ? getFilesDir() : dir, "guard.log");
-        if (log.isFile()) {
-            try (BufferedReader reader = new BufferedReader(new FileReader(log))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    lines.add(line);
-                    if (lines.size() > 14) lines.remove(0);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return lines.isEmpty() ? "Belum ada log." : TextUtils.join("\n", lines);
+        logView.setText(GtcLog.read(this, 16));
     }
 
     private boolean isServiceEnabled() {
@@ -170,5 +207,10 @@ public class MainActivity extends Activity {
             if (part.equalsIgnoreCase(needle) || part.equalsIgnoreCase(shortNeedle)) return true;
         }
         return false;
+    }
+
+    private boolean canInstallPackages() {
+        if (Build.VERSION.SDK_INT < 26) return true;
+        return getPackageManager().canRequestPackageInstalls();
     }
 }

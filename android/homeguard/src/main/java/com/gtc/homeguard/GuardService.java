@@ -4,18 +4,12 @@ import android.accessibilityservice.AccessibilityService;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,17 +24,30 @@ public class GuardService extends AccessibilityService {
     static final String[] TARGETS = {
             "com.gtc.launcherx", "com.gtc.launcherx6", "com.gtc.appstorex"
     };
-    private static final String TAG = "GtcHomeGuard";
     private static final long DEBOUNCE_MS = 1200L;
+    private static final long WATCH_INTERVAL_MS = 5000L;
 
     static volatile boolean connected;
     static volatile String lastEvent = "-";
-    static volatile String target = null;
+    static volatile String target;
     static volatile int launches;
 
     private Set<String> homePackages;
     private long lastLaunch;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable watch = new Runnable() {
+        @Override public void run() {
+            if (target == null) {
+                String found = resolveTarget();
+                if (found != null) {
+                    target = found;
+                    GtcLog.note(GuardService.this, "watch: GTC now installed " + found);
+                    launch("watch-installed");
+                }
+            }
+            handler.postDelayed(this, WATCH_INTERVAL_MS);
+        }
+    };
 
     @Override
     protected void onServiceConnected() {
@@ -48,17 +55,16 @@ public class GuardService extends AccessibilityService {
         connected = true;
         homePackages = loadHomePackages();
         target = resolveTarget();
-        note("connected; home=" + homePackages + "; target=" + target);
+        GtcLog.note(this, "connected; home=" + homePackages + "; target=" + target);
         // A TV often shows its stock launcher before this service is connected, so no window event
         // arrives. Bring GTC up shortly after connect; this covers boot and a service restart.
         handler.postDelayed(() -> launch("service-connect"), 1800L);
+        handler.removeCallbacks(watch);
+        handler.postDelayed(watch, WATCH_INTERVAL_MS);
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        int type = event.getEventType();
-        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                && type != AccessibilityEvent.TYPE_WINDOWS_CHANGED) return;
         CharSequence name = event.getPackageName();
         if (name == null) return;
         String pkg = name.toString();
@@ -78,17 +84,19 @@ public class GuardService extends AccessibilityService {
     }
 
     private synchronized void launch(String why) {
-        String pkg = resolveTarget();
+        String pkg = target;
+        if (pkg == null) pkg = resolveTarget();
         if (pkg == null) {
-            note("GTC belum terinstall (target kosong)");
+            GtcLog.note(this, "launch skipped: GTC not installed (why=" + why + ")");
             return;
         }
+        target = pkg;
         long now = SystemClock.elapsedRealtime();
         if (now - lastLaunch < DEBOUNCE_MS) return;
         Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
         if (intent == null) {
             target = null;
-            note("launch intent null for " + pkg);
+            GtcLog.note(this, "launch intent null for " + pkg);
             return;
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
@@ -98,9 +106,9 @@ public class GuardService extends AccessibilityService {
         try {
             startActivity(intent);
             launches++;
-            note("GTC direct after " + why);
+            GtcLog.note(this, "GTC direct after " + why);
         } catch (Exception e) {
-            note("direct start failed: " + e);
+            GtcLog.note(this, "direct start failed: " + e);
         }
         // Second path: a PendingIntent from AlarmManager may start the activity where a background
         // start from the service is refused. Harmless when the direct start already won.
@@ -110,17 +118,13 @@ public class GuardService extends AccessibilityService {
             AlarmManager alarms = (AlarmManager) getSystemService(ALARM_SERVICE);
             if (alarms != null) alarms.set(AlarmManager.RTC, System.currentTimeMillis() + 600L, pending);
         } catch (Exception e) {
-            note("alarm fallback failed: " + e);
+            GtcLog.note(this, "alarm fallback failed: " + e);
         }
     }
 
     private String resolveTarget() {
-        if (target != null) return target;
         for (String pkg : TARGETS) {
-            if (getPackageManager().getLaunchIntentForPackage(pkg) != null) {
-                target = pkg;
-                return pkg;
-            }
+            if (getPackageManager().getLaunchIntentForPackage(pkg) != null) return pkg;
         }
         return null;
     }
@@ -136,22 +140,6 @@ public class GuardService extends AccessibilityService {
             }
         }
         return result;
-    }
-
-    private void note(String message) {
-        Log.i(TAG, message);
-        try {
-            File dir = getExternalFilesDir(null);
-            if (dir == null) dir = getFilesDir();
-            if (!dir.isDirectory() && !dir.mkdirs()) return;
-            File log = new File(dir, "guard.log");
-            String line = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + message + "\n";
-            try (FileWriter writer = new FileWriter(log, true)) {
-                writer.write(line);
-            }
-            if (log.length() > 64 * 1024) log.delete();
-        } catch (Exception ignored) {
-        }
     }
 
     @Override

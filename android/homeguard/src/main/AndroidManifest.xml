@@ -66,5 +66,9 @@
       android:authorities="${applicationId}.apk"
       android:exported="false"
       android:grantUriPermissions="true" />
+
+    <receiver
+      android:name=".InstallResultReceiver"
+      android:exported="false" />
   </application>
 </manifest>

@@ -1,108 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_guard"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="36dp">
-
-  <TextView
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:text="GTC*HOME*GUARD"
-      android:textColor="#F5F7FF"
-      android:textSize="28sp"
-      android:textStyle="bold"
-      android:shadowColor="#99000000"
-      android:shadowDx="0"
-      android:shadowDy="3"
-      android:shadowRadius="6" />
-
-  <TextView
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="6dp"
-      android:text="Pengganti home tanpa root / ADB"
-      android:textColor="#4FD1FF"
-      android:textSize="14sp" />
-
-  <TextView
-      android:id="@+id/status"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="20dp"
-      android:text="Status: mengecek..."
-      android:textColor="#FFFFFF"
-      android:textSize="18sp" />
-
-  <TextView
-      android:id="@+id/detail"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="8dp"
-      android:gravity="center"
-      android:textColor="#C9D2EA"
-      android:textSize="14sp" />
+    android:fillViewport="true">
 
   <LinearLayout
-      android:layout_width="wrap_content"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="22dp"
-      android:orientation="horizontal">
+      android:orientation="vertical"
+      android:gravity="center_horizontal"
+      android:padding="28dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="GTC*HOME*GUARD"
+        android:textColor="#F5F7FF"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:shadowColor="#99000000"
+        android:shadowDx="0"
+        android:shadowDy="3"
+        android:shadowRadius="6" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Pengganti home tanpa root / ADB"
+        android:textColor="#4FD1FF"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Status: mengecek..."
+        android:textColor="#FFFFFF"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/installState"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="GTC Launcher: mengecek..."
+        android:textColor="#FFC24B"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/installGtc"
+        android:layout_width="520dp"
+        android:layout_height="60dp"
+        android:layout_marginTop="14dp"
+        android:text="1) INSTALL GTC LAUNCHER"
+        android:textSize="17sp"
+        android:textStyle="bold" />
 
     <Button
         android:id="@+id/enable"
-        android:layout_width="270dp"
+        android:layout_width="520dp"
         android:layout_height="56dp"
-        android:text="Aktifkan Home Guard"
+        android:layout_marginTop="10dp"
+        android:text="2) Aktifkan Home Guard"
         android:textSize="16sp" />
 
-    <Button
-        android:id="@+id/test"
-        android:layout_width="200dp"
-        android:layout_height="56dp"
-        android:layout_marginStart="14dp"
-        android:text="Tes buka GTC"
-        android:textSize="16sp" />
+    <LinearLayout
+        android:layout_width="520dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+      <Button
+          android:id="@+id/test"
+          android:layout_width="0dp"
+          android:layout_height="52dp"
+          android:layout_weight="1"
+          android:text="Tes buka GTC"
+          android:textSize="15sp" />
+
+      <Button
+          android:id="@+id/openGtc"
+          android:layout_width="0dp"
+          android:layout_height="52dp"
+          android:layout_weight="1"
+          android:layout_marginStart="10dp"
+          android:text="Buka GTC Launcher"
+          android:textSize="15sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/detail"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:textColor="#C9D2EA"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/log"
+        android:layout_width="720dp"
+        android:layout_height="130dp"
+        android:layout_marginTop="12dp"
+        android:background="#33000000"
+        android:fontFamily="monospace"
+        android:gravity="start"
+        android:padding="10dp"
+        android:textColor="#AFC3E8"
+        android:textSize="12sp" />
+
+    <TextView
+        android:layout_width="720dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="3dp"
+        android:text="Langkah: tekan 1) INSTALL GTC LAUNCHER → izinkan install untuk app ini → Install. Setelah terpasang, tekan 2) Aktifkan Home Guard → pilih GTC Home Guard di Accessibility → ON. Lalu tekan Home atau restart. Launcher bawaan tidak dihapus."
+        android:textColor="#8FA2C8"
+        android:textSize="12sp" />
   </LinearLayout>
-
-  <Button
-      android:id="@+id/installGtc"
-      android:layout_width="484dp"
-      android:layout_height="58dp"
-      android:layout_marginTop="16dp"
-      android:text="Install GTC Launcher (sudah dibundel)"
-      android:textSize="16sp"
-      android:textStyle="bold" />
-
-  <Button
-      android:id="@+id/openGtc"
-      android:layout_width="484dp"
-      android:layout_height="54dp"
-      android:layout_marginTop="10dp"
-      android:text="Buka GTC Launcher"
-      android:textSize="16sp" />
-
-  <TextView
-      android:id="@+id/log"
-      android:layout_width="720dp"
-      android:layout_height="110dp"
-      android:layout_marginTop="20dp"
-      android:background="#33000000"
-      android:fontFamily="monospace"
-      android:gravity="start"
-      android:padding="12dp"
-      android:textColor="#AFC3E8"
-      android:textSize="12sp" />
-
-  <TextView
-      android:layout_width="720dp"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="14dp"
-      android:gravity="center"
-      android:lineSpacingExtra="3dp"
-      android:text="Cara pakai:\n1. Tekan Install GTC Launcher → izinkan install → Install\n2. Kembali ke sini, tekan Aktifkan Home Guard → pilih GTC Home Guard di Accessibility → ON\n3. Tekan Home atau restart STB — GTC akan otomatis muncul\n\nKalau launcher bawaan muncul lagi, Home Guard membawa GTC ke depan. Launcher bawaan tidak dihapus."
-      android:textColor="#8FA2C8"
-      android:textSize="12sp" />
-</LinearLayout>
+</ScrollView>
