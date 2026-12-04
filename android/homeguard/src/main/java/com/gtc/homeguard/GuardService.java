@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +25,12 @@ public class GuardService extends AccessibilityService {
     static final String[] TARGETS = {
             "com.gtc.launcherx", "com.gtc.launcherx6", "com.gtc.homelite", "com.gtc.appstorex"
     };
+    /**
+     * Operator packages that must NOT be overridden. On an unsubscribed Transvision/TVStorm box
+     * (com.tvstorm.ott.trv) the launcher shows the "please sign in / subscription" gate; Home Guard
+     * leaves that screen alone instead of fighting it. The user opens GTC manually from Home Guard.
+     */
+    private static final String[] IGNORED_PREFIXES = {"com.tvstorm.ott"};
     private static final long DEBOUNCE_MS = 1200L;
     private static final long WATCH_INTERVAL_MS = 5000L;
 
@@ -56,9 +63,16 @@ public class GuardService extends AccessibilityService {
         homePackages = loadHomePackages();
         target = resolveTarget();
         GtcLog.note(this, "connected; home=" + homePackages + "; target=" + target);
-        // A TV often shows its stock launcher before this service is connected, so no window event
-        // arrives. Bring GTC up shortly after connect; this covers boot and a service restart.
-        handler.postDelayed(() -> launch("service-connect"), 1800L);
+        String defaultHome = defaultHomePackage();
+        if (isIgnored(defaultHome)) {
+            // Do not pull GTC over the operator's subscription gate: leave that screen visible.
+            GtcLog.note(this, "connected; layar operator " + defaultHome
+                    + " dibiarkan tampil, GTC dibuka manual");
+        } else {
+            // A TV often shows its stock launcher before this service is connected, so no window event
+            // arrives. Bring GTC up shortly after connect; this covers boot and a service restart.
+            handler.postDelayed(() -> launch("service-connect"), 1800L);
+        }
         handler.removeCallbacks(watch);
         handler.postDelayed(watch, WATCH_INTERVAL_MS);
     }
@@ -69,9 +83,32 @@ public class GuardService extends AccessibilityService {
         if (name == null) return;
         String pkg = name.toString();
         lastEvent = pkg;
+        if (isIgnored(pkg)) return;
         if (pkg.equals(getPackageName()) || pkg.equals(resolveTarget())) return;
         if (!isHomeLike(pkg)) return;
         launch(pkg);
+    }
+
+    private static boolean isIgnored(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg.toLowerCase(Locale.ROOT);
+        for (String prefix : IGNORED_PREFIXES) {
+            if (p.startsWith(prefix)) return true;
+        }
+        return false;
+    }
+
+    private String defaultHomePackage() {
+        try {
+            ResolveInfo info = getPackageManager().resolveActivity(
+                    new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                    PackageManager.MATCH_DEFAULT_ONLY);
+            if (info != null && info.activityInfo != null) {
+                return info.activityInfo.packageName;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private boolean isHomeLike(String pkg) {
